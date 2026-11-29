@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>عودة تطوير العقارية - نظام إداري</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert2/11.10.1/sweetalert2.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<!-- Firebase (Firestore) — لتخزين بيانات النظام سحابيًا بدل خادم LAN -->
+<script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore-compat.js"></script>
+<script src="firebase-init.js"></script>
+<!-- Cloudinary — لرفع الصور والفيديوهات مباشرة من المتصفح -->
+<script src="cloudinary.js"></script>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/agents-maintenance.css">
+<link rel="stylesheet" href="css/widgets-reports.css">
+<link rel="stylesheet" href="css/print-responsive.css">
+<link rel="stylesheet" href="css/features.css">
+</head>
+<body>
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-spinner"></div>
+</div>
+<!-- Sidebar Overlay (mobile) -->
+<div id="sidebar-overlay" onclick="toggleMobileSidebar()"></div>
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<div id="app">
+  <!-- Sidebar -->
+  <nav id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo"><i class="fas fa-building-columns"></i></div>
+      <div class="sidebar-brand-text">
+        <h2>عودة تطوير العقارية</h2>
+        <p>نظام إداري</p>
+      </div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section-label" id="navlabel-dashboard">القائمة الرئيسية</div>
+      <div class="nav-item nav-parent" onclick="toggleNavSubmenu(this)" id="nav-dashboard-parent">
+        <i class="fas fa-gauge-high"></i>
+        <span class="nav-label">إدارة المسوقين</span>
+        <i class="fas fa-chevron-down nav-parent-arrow"></i>
+      </div>
+      <div class="nav-submenu" id="nav-dashboard-submenu">
+        <div class="nav-item" onclick="showPage('entry')" id="nav-entry">
+          <i class="fas fa-plus-circle"></i>
+          <span class="nav-label">إدخال جديد</span>
+        </div>
+        <div class="nav-item" onclick="showPage('data')" id="nav-data">
+          <i class="fas fa-database"></i>
+          <span class="nav-label">تعديل البيانات</span>
+        </div>
+        <div class="nav-item" onclick="showPage('report-all')" id="nav-report-all">
+          <i class="fas fa-chart-bar"></i>
+          <span class="nav-label">التقرير الشامل</span>
+        </div>
+        <div class="nav-item" onclick="showPage('report-agent')" id="nav-report-agent">
+          <i class="fas fa-user-chart"></i>
+          <span class="nav-label">بحث عن مسوق</span>
+          
+        </div>
+      </div>
+      <div class="nav-section-label" id="navlabel-contracts">إدارة العقود</div>
+      <div class="nav-item nav-parent" onclick="toggleContractsSubmenu(this)" id="nav-contracts-parent">
+        <i class="fas fa-file-contract"></i>
+        <span class="nav-label">إدارة العقود</span>
+        <i class="fas fa-chevron-down nav-parent-arrow"></i>
+      </div>
+      <div class="nav-submenu" id="nav-contracts-submenu">
+        <div class="nav-item" onclick="showPage('contracts-entry')" id="nav-contracts-entry">
+          <i class="fas fa-plus-circle"></i><span class="nav-label">إدخال اتفاقية جديدة</span>
+        </div>
+        <div class="nav-item" onclick="showPage('contracts-undocumented')" id="nav-contracts-undocumented">
+          <i class="fas fa-hourglass-half"></i><span class="nav-label">الاتفاقيات الغير موثقة</span>
+        </div>
+        <div class="nav-item" onclick="showPage('contracts-documented')" id="nav-contracts-documented">
+          <i class="fas fa-stamp"></i><span class="nav-label">الاتفاقيات الموثقة</span>
+        </div>
+        <div class="nav-item" onclick="showPage('contracts-draft')" id="nav-contracts-draft">
+          <i class="fas fa-file-pen"></i><span class="nav-label">مسودة إدارة العقود</span>
+        </div>
+      </div>
+      <div class="nav-section-label" id="navlabel-emp">إدارة الموظفين</div>
+      <div class="nav-item nav-parent" onclick="toggleEmpSubmenu(this)" id="nav-emp-parent">
+        <i class="fas fa-id-card-clip"></i>
+        <span class="nav-label">إدارة الموظفين</span>
+        <i class="fas fa-chevron-down nav-parent-arrow"></i>
+      </div>
+      <div class="nav-submenu" id="nav-emp-submenu">
+        <div class="nav-item" onclick="showPage('emp-entry')" id="nav-emp-entry">
+          <i class="fas fa-plus-circle"></i><span class="nav-label">إدخال جديد</span>
+        </div>
+        <div class="nav-item" onclick="showPage('emp-list')" id="nav-emp-list">
+          <i class="fas fa-users"></i><span class="nav-label">الموظفون المسجلون</span>
+        </div>
+        <div class="nav-item" onclick="showPage('emp-draft')" id="nav-emp-draft">
+          <i class="fas fa-file-pen"></i><span class="nav-label">مسودة إدارة الموظفين</span>
+        </div>
+      </div>
+      <div class="nav-section-label" id="navlabel-vac">إدارة الفوارغ</div>
+      <div class="nav-item nav-parent" onclick="toggleVacSubmenu(this)" id="nav-vac-parent">
+        <i class="fas fa-warehouse"></i>
+        <span class="nav-label">إدارة الفوارغ</span>
+        <i class="fas fa-chevron-down nav-parent-arrow"></i>
+      </div>
+      <div class="nav-submenu" id="nav-vac-submenu">
+        <div class="nav-item" onclick="showPage('vac-entry')" id="nav-vac-entry">
+          <i class="fas fa-plus-circle"></i><span class="nav-label">إدخال جديد</span>
+        </div>
+        <div class="nav-item" onclick="showPage('vac-available')" id="nav-vac-available">
+          <i class="fas fa-house-circle-check"></i><span class="nav-label">الوحدات المتاحة</span>
+        </div>
+        <div class="nav-item" onclick="showPage('vac-reserved')" id="nav-vac-reserved">
+          <i class="fas fa-lock"></i><span class="nav-label">الوحدات المحجوزة</span>
+        </div>
+        <div class="nav-item" onclick="showPage('vac-rented')" id="nav-vac-rented">
+          <i class="fas fa-house-user"></i><span class="nav-label">الوحدات المؤجرة</span>
+        </div>
+        <div class="nav-item" onclick="showPage('vac-locations')" id="nav-vac-locations">
+          <i class="fas fa-map-location-dot"></i><span class="nav-label">مواقع تهمك</span>
+        </div>
+        <div class="nav-item" onclick="showPage('vac-draft')" id="nav-vac-draft">
+          <i class="fas fa-file-pen"></i><span class="nav-label">مسودة الفوارغ</span>
+        </div>
+      </div>
+      <div class="nav-section-label" id="navlabel-units">إدارة الوحدات</div>
+      <div class="nav-item nav-parent" onclick="toggleUnitsSubmenu(this)" id="nav-units-parent">
+        <i class="fas fa-building"></i>
+        <span class="nav-label">إدارة الوحدات</span>
+        <i class="fas fa-chevron-down nav-parent-arrow"></i>
+      </div>
+      <div class="nav-submenu" id="nav-units-submenu">
+        <div class="nav-item" onclick="showPage('units-entry')" id="nav-units-entry">
+          <i class="fas fa-plus-circle"></i><span class="nav-label">إدخال جديد</span>
+        </div>
+        <div class="nav-item" onclick="showPage('units-log')" id="nav-units-log">
+          <i class="fas fa-clipboard-list"></i><span class="nav-label">مسودة الوحدات</span>
+        </div>
+      </div>
+<div class="nav-section-label" id="navlabel-collection">إدارة التحصيل</div>
+      <div class="nav-item nav-parent" onclick="toggleCollectionSubmenu(this)" id="nav-collection-parent">
+        <i class="fas fa-money-bill-wave"></i>
+        <span class="nav-label">إدارة التحصيل</span>
+        <i class="fas fa-chevron-down nav-parent-arrow"></i>
+      </div>
+      <div class="nav-submenu" id="nav-collection-submenu">
+        <div class="nav-item" onclick="showPage('col-new-contract')" id="nav-col-new-contract">
+          <i class="fas fa-file-signature"></i><span class="nav-label">إدخال عقد جديد</span>
+        </div>
+        <div class="nav-item" onclick="showPage('col-view')" id="nav-col-view">
+          <i class="fas fa-table-list"></i><span class="nav-label">عرض البيانات</span>
+        </div>
+        <div class="nav-item" onclick="showPage('col-collections')" id="nav-col-collections">
+          <i class="fas fa-hand-holding-dollar"></i><span class="nav-label">التحصيلات</span>
+        </div>
+        <div class="nav-item" onclick="showPage('col-overdue')" id="nav-col-overdue">
+          <i class="fas fa-clock-rotate-left"></i><span class="nav-label">المتأخرات</span>
+        </div>
+        <div class="nav-item" onclick="showPage('col-alerts')" id="nav-col-alerts">
+          <i class="fas fa-bell"></i><span class="nav-label">التنبيهات</span>
+        </div>
+        <div class="nav-item" onclick="showPage('col-tenants')" id="nav-col-tenants">
+          <i class="fas fa-address-book"></i><span class="nav-label">أرقام المستأجرين</span>
+        </div>
+        <div class="nav-item" onclick="showPage('col-log')" id="nav-col-log">
+          <i class="fas fa-file-pen"></i><span class="nav-label">مسودة التحصيل</span>
+        </div>
+      </div>
+      <div class="nav-section-label" id="navlabel-users">إدارة المستخدمين</div>
+      <div class="nav-item nav-parent" onclick="toggleUsersSubmenu(this)" id="nav-users-parent">
+        <i class="fas fa-user-shield"></i>
+        <span class="nav-label">إدارة المستخدمين</span>
+        <i class="fas fa-chevron-down nav-parent-arrow"></i>
+      </div>
+      <div class="nav-submenu" id="nav-users-submenu">
+        <div class="nav-item" onclick="showPage('users-entry')" id="nav-users-entry">
+          <i class="fas fa-user-plus"></i><span class="nav-label">إدخال جديد</span>
+        </div>
+        <div class="nav-item" onclick="showPage('users-list')" id="nav-users-list">
+          <i class="fas fa-users-line"></i><span class="nav-label">المستخدمون المسجلون</span>
+        </div>
+      </div>
+      <div class="nav-section-label" id="navlabel-maint">إدارة الصيانة</div>
+      <div class="nav-item nav-parent" onclick="toggleMaintSubmenu(this)" id="nav-maint-parent">
+        <i class="fas fa-screwdriver-wrench"></i>
+        <span class="nav-label">إدارة الصيانة</span>
+        <i class="fas fa-chevron-down nav-parent-arrow"></i>
+      </div>
+      <div class="nav-submenu" id="nav-maint-submenu">
+        <div class="nav-item" onclick="showPage('maint-new')" id="nav-maint-new">
+          <i class="fas fa-plus-circle"></i><span class="nav-label">إنشاء طلب صيانة</span>
+        </div>
+        <div class="nav-item" onclick="showPage('maint-track')" id="nav-maint-track">
+          <i class="fas fa-list-check"></i><span class="nav-label">متابعة الطلبات</span>
+          <span class="nav-badge" id="navBadgeMaintTrack" style="display:none;"></span>
+        </div>
+        <div class="nav-item" onclick="showPage('maint-schedule')" id="nav-maint-schedule">
+          <i class="fas fa-calendar-days"></i><span class="nav-label">جدولة الصيانة الدورية</span>
+        </div>
+        <div class="nav-item" onclick="showPage('maint-log')" id="nav-maint-log">
+          <i class="fas fa-clock-rotate-left"></i><span class="nav-label">سجل الصيانة</span>
+          <span class="nav-badge" id="navBadgeMaintLog" style="display:none;"></span>
+        </div>
+        <div class="nav-item" onclick="showPage('maint-draft')" id="nav-maint-draft">
+          <i class="fas fa-file-pen"></i><span class="nav-label">مسودة الصيانة</span>
+        </div>
+      </div>
+      <div class="nav-section-label" id="navlabel-backup">الإعدادات</div>
+      <div class="nav-item" onclick="showPage('backup')" id="nav-backup">
+        <i class="fas fa-cloud-arrow-up"></i>
+        <span class="nav-label">النسخ الاحتياطي</span>
+      </div>
+      <div class="nav-item" onclick="showPage('settings')" id="nav-settings">
+        <i class="fas fa-sliders"></i>
+        <span class="nav-label">الإعدادات</span>
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      <i class="fas fa-code" style="color:var(--gold);font-size:14px;"></i>
+      <div class="sidebar-footer-text">م. ريان عبدالله الغشيمي</div>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <div id="main">
+    <!-- Topbar -->
+    <div id="topbar">
+      <button class="topbar-toggle" onclick="toggleSidebar()" id="sidebarToggle">
+        <i class="fas fa-bars"></i>
+      </button>
+      <div class="topbar-title" id="topbarTitle">لوحة التحكم الرئيسية</div>
+      <div class="topbar-spacer"></div>
+      <div class="topbar-clock">
+        <i class="fas fa-clock"></i>
+        <span id="clockDisplay">--:--:--</span>
+        <span id="dateDisplay" style="color:var(--text-light);font-size:11px;"></span>
+      </div>
+      <div class="no-print" id="onlineAvatarsBar" style="display:none;align-items:center;gap:4px;"></div>
+      <button class="topbar-action no-print" onclick="openMyAccount()" title="حسابي" id="topbarAccountBtn" style="display:none;">
+        <i class="fas fa-user-gear"></i>
+      </button>
+      <button class="topbar-action no-print" onclick="logoutUser()" title="تسجيل الخروج" id="topbarLogoutBtn" style="display:none;gap:6px;width:auto;padding:0 12px;">
+        <i class="fas fa-right-from-bracket"></i>
+        <span style="font-size:12px;font-weight:600;">تسجيل الخروج</span>
+      </button>
+      <button class="topbar-action" onclick="toggleDarkMode()" title="Dark Mode">
+        <i class="fas fa-moon" id="darkModeIcon"></i>
+      </button>
+      <button class="topbar-action no-print" onclick="window.print()" title="طباعة">
+        <i class="fas fa-print"></i>
+      </button>
+    </div>
+
+    <!-- Content -->
+    <div id="content">
+      <!-- Print Header (shows on print only) -->
+      <div class="print-header" style="text-align:center;margin-bottom:20px;padding-bottom:16px;border-bottom:2px solid #0d2137;">
+        <h1 style="color:#0d2137;font-size:22px;">شركة عودة تطوير العقارية</h1>
+        <p style="color:#666;margin-top:4px;">مديرة الشركة: سمر الذكري</p>
+        <p id="printTitle" style="font-size:16px;margin-top:8px;font-weight:700;"></p>
+        <p id="printDate" style="color:#888;font-size:12px;margin-top:4px;"></p>
+      </div>
+
+      <!-- DASHBOARD PAGE -->
+      <div class="page active" id="page-dashboard">
+        <div class="section-header">
+          <div>
+            <div class="section-title">لوحة التحكم الرئيسية</div>
+            <div class="section-subtitle">مرحباً بك في شركة عودة تطوير العقارية — مديرة الشركة / سمر الذكري</div>
+          </div>
+          <div style="display:flex;gap:8px;" class="no-print">
+            <select class="form-control" style="width:auto;" id="dashYearFilter" onchange="renderDashboard()"></select>
+            <button class="btn btn-gold btn-sm" onclick="showPage('entry')"><i class="fas fa-plus"></i> إضافة جديد</button>
+          </div>
+        </div>
+        <div class="stats-grid" id="dashStats"></div>
+        <div class="charts-grid" id="dashCharts">
+          <div class="chart-card">
+            <div class="chart-title"><i class="fas fa-chart-bar" style="color:var(--gold);margin-left:6px;"></i> إيرادات الإيجارات شهرياً</div>
+            <canvas id="chartRent" height="200"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title"><i class="fas fa-chart-line" style="color:var(--gold);margin-left:6px;"></i> إيرادات السعي شهرياً</div>
+            <canvas id="chartCommission" height="200"></canvas>
+          </div>
+        </div>
+        <div class="card" id="dashTopAgents" style="margin-top:0;"></div>
+      </div>
+
+      <!-- ENTRY PAGE -->
+      <div class="page" id="page-entry">
+        <div class="section-header">
+          <div>
+            <div class="section-title">إدخال جديد</div>
+            <div class="section-subtitle">إضافة مسوق جديد أو تسجيل عقود</div>
+          </div>
+        </div>
+        <div class="tabs no-print">
+          <button class="tab-btn active" onclick="switchEntryTab('agent', this)">إضافة مسوق</button>
+          <button class="tab-btn" onclick="switchEntryTab('contract', this)">إضافة عقود</button>
+        </div>
+        <!-- Add Agent Tab -->
+        <div id="entry-agent">
+          <div class="card">
+            <div class="card-title"><i class="fas fa-user-plus"></i> إضافة مسوق جديد</div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">اسم المسوق *</label>
+                <input type="text" class="form-control" id="agentNameInput" placeholder="أدخل اسم المسوق">
+              </div>
+              <div class="form-group" style="display:flex;align-items:flex-end;">
+                <button class="btn btn-primary" style="width:100%;" onclick="addAgent()"><i class="fas fa-plus"></i> إضافة المسوق</button>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><i class="fas fa-users"></i> المسوقون المسجلون</div>
+            <div class="agents-grid" id="agentsGrid"></div>
+          </div>
+        </div>
+        <!-- Add Contract Tab -->
+        <div id="entry-contract" style="display:none;">
+          <div class="card">
+            <div class="card-title"><i class="fas fa-file-contract"></i> تسجيل عقود</div>
+            <div class="form-row" style="margin-bottom:16px;">
+              <div class="form-group">
+                <label class="form-label">المسوق *</label>
+                <select class="form-control" id="contractAgentSelect" onchange="loadAgentMonths()">
+                  <option value="">-- اختر المسوق --</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">السنة *</label>
+                <select class="form-control" id="contractYearSelect" onchange="populateMonthSelect(); loadAgentMonths();">
+                  <option value="">-- اختر السنة --</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">الشهر *</label>
+                <select class="form-control" id="contractMonthSelect">
+                  <option value="">-- اختر الشهر --</option>
+                </select>
+              </div>
+            </div>
+            <div id="contractsContainer"></div>
+            <div id="addContractBtnArea" style="display:none;margin-top:12px;">
+              <button class="btn btn-outline btn-sm" onclick="addContractRow()"><i class="fas fa-plus"></i> إضافة عقد آخر</button>
+            </div>
+            <div id="saveContractBtnArea" style="display:none;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;">
+              <button id="btnSaveContracts" class="btn btn-primary" onclick="saveContracts()"><i class="fas fa-save"></i> حفظ العقود</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DATA MANAGEMENT PAGE -->
+      <div class="page" id="page-data">
+        <div class="section-header">
+          <div>
+            <div class="section-title">تعديل البيانات</div>
+            <div class="section-subtitle">بحث وتعديل وحذف العقود</div>
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="exportExcel()"><i class="fas fa-file-excel"></i> تصدير Excel</button>
+        </div>
+        <div class="card">
+          <div class="filter-bar">
+            <div class="search-bar">
+              <i class="fas fa-search"></i>
+              <input type="text" placeholder="بحث بالاسم، الوحدة، العميل..." id="dataSearch" oninput="renderDataTable()">
+            </div>
+            <select class="form-control" style="width:auto;" id="filterAgent" onchange="renderDataTable()">
+              <option value="">كل المسوقين</option>
+            </select>
+            <select class="form-control" style="width:auto;" id="filterYear" onchange="renderDataTable()">
+              <option value="">كل السنوات</option>
+            </select>
+            <select class="form-control" style="width:auto;" id="filterMonth" onchange="renderDataTable()">
+              <option value="">كل الأشهر</option>
+            </select>
+            <button class="btn btn-outline btn-sm" onclick="clearFilters()"><i class="fas fa-times"></i> مسح الفلاتر</button>
+          </div>
+          <div class="table-wrapper">
+            <table id="dataTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>المسوق</th>
+                  <th>السنة</th>
+                  <th>الشهر</th>
+                  <th>الوحدة</th>
+                  <th>العميل</th>
+                  <th>التاريخ</th>
+                  <th>الإيجار</th>
+                  <th>السعي</th>
+                  <th>ملاحظات</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="dataTableBody"></tbody>
+            </table>
+          </div>
+          <div id="dataTableEmpty" class="empty-state" style="display:none;">
+            <i class="fas fa-inbox"></i>
+            <h3>لا توجد بيانات</h3>
+            <p>ابدأ بإضافة مسوقين وعقود</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- REPORT ALL PAGE -->
+      <div class="page" id="page-report-all">
+        <div class="section-header">
+          <div>
+            <div class="section-title">التقرير الشامل</div>
+            <div class="section-subtitle">تقرير شامل لجميع المسوقين مرتباً حسب الإيرادات</div>
+          </div>
+          <div style="display:flex;gap:8px;" class="no-print">
+            <select class="form-control" style="width:auto;" id="reportAllYear" onchange="renderReportAll()"></select>
+            <button class="btn btn-primary btn-sm" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+            <button class="btn btn-gold btn-sm" onclick="exportExcel()"><i class="fas fa-file-excel"></i> Excel</button>
+          </div>
+        </div>
+        <div id="reportAllContent"></div>
+      </div>
+
+      <!-- REPORT AGENT PAGE -->
+      <div class="page" id="page-report-agent">
+        <div class="section-header">
+          <div>
+            <div class="section-title">بحث عن مسوق</div>
+            <div class="section-subtitle">عرض تقرير تفصيلي لمسوق واحد</div>
+          </div>
+          <div style="display:flex;gap:8px;" class="no-print">
+            <button class="btn btn-primary btn-sm" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+            <button class="btn btn-gold btn-sm" onclick="exportAgentExcel()"><i class="fas fa-file-excel"></i> Excel</button>
+          </div>
+        </div>
+        <div class="card no-print">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">اختر المسوق</label>
+              <select class="form-control" id="reportAgentSelect" onchange="renderAgentReport()">
+                <option value="">-- اختر المسوق --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">السنة</label>
+              <select class="form-control" id="reportAgentYear" onchange="renderAgentReport()"></select>
+            </div>
+          </div>
+        </div>
+        <div id="reportAgentContent"></div>
+      </div>
+
+      <!-- VACANCY: DASHBOARD -->
+      <div class="page" id="page-vac-dashboard">
+        <div class="section-header">
+          <div>
+            <div class="section-title">لوحة تحكم إدارة الفوارغ</div>
+            <div class="section-subtitle">نظرة عامة سريعة على حالة الوحدات الفارغة</div>
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="showPage('vac-entry')"><i class="fas fa-plus"></i> إضافة وحدة</button>
+        </div>
+        <div class="stats-grid" id="vacDashStats"></div>
+        <div class="card" id="vacDashCities" style="margin-top:0;"></div>
+      </div>
+
+      <!-- VACANCY: NEW ENTRY -->
+      <div class="page" id="page-vac-entry">
+        <div class="section-header">
+          <div>
+            <div class="section-title">إدخال جديد — إدارة الفوارغ</div>
+            <div class="section-subtitle">إضافة وحدة جديدة إلى الوحدات المتاحة</div>
+          </div>
+        </div>
+        <div class="card"><div id="vacEntryForm"></div>
+          <button class="btn btn-primary" style="margin-top:12px;" onclick="saveVacEntry()"><i class="fas fa-save"></i> حفظ الوحدة</button>
+        </div>
+      </div>
+
+      <!-- VACANCY: AVAILABLE -->
+      <div class="page" id="page-vac-available">
+        <div class="section-header">
+          <div>
+            <div class="section-title">الوحدات المتاحة</div>
+            <div class="section-subtitle">جميع الوحدات المتاحة حالياً، وتشمل الوحدات المستقبلية (تظهر بلون أصفر حتى يحل تاريخ توفرها)</div>
+          </div>
+          <button class="btn btn-gold btn-sm no-print" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+        </div>
+        <div class="card no-print">
+          <div class="filter-bar">
+            <select class="form-control" style="width:auto;" id="vacAvailCity" onchange="onVacCityFilterChange('vacAvail','available')"><option value="">كل المدن</option></select>
+            <select class="form-control" style="width:auto;" id="vacAvailProp" onchange="renderVacantList('available')"><option value="">كل العقارات</option></select>
+          </div>
+        </div>
+        <div id="vacAvailContent"></div>
+      </div>
+
+      <!-- VACANCY: RESERVED -->
+      <div class="page" id="page-vac-reserved">
+        <div class="section-header">
+          <div>
+            <div class="section-title">الوحدات المحجوزة</div>
+            <div class="section-subtitle">الوحدات المحجوزة حالياً</div>
+          </div>
+          <button class="btn btn-gold btn-sm no-print" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+        </div>
+        <div class="card no-print">
+          <div class="filter-bar">
+            <select class="form-control" style="width:auto;" id="vacReservedCity" onchange="onVacCityFilterChange('vacReserved','reserved')"><option value="">كل المدن</option></select>
+            <select class="form-control" style="width:auto;" id="vacReservedProp" onchange="renderVacantList('reserved')"><option value="">كل العقارات</option></select>
+          </div>
+        </div>
+        <div id="vacReservedContent"></div>
+      </div>
+
+      <!-- VACANCY: RENTED -->
+      <div class="page" id="page-vac-rented">
+        <div class="section-header">
+          <div>
+            <div class="section-title">الوحدات المؤجرة</div>
+            <div class="section-subtitle">الوحدات التي تم تأجيرها</div>
+          </div>
+          <button class="btn btn-gold btn-sm no-print" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+        </div>
+        <div class="card no-print">
+          <div class="filter-bar">
+            <select class="form-control" style="width:auto;" id="vacRentedCity" onchange="onVacCityFilterChange('vacRented','rented')"><option value="">كل المدن</option></select>
+            <select class="form-control" style="width:auto;" id="vacRentedProp" onchange="renderVacantList('rented')"><option value="">كل العقارات</option></select>
+          </div>
+        </div>
+        <div id="vacRentedContent"></div>
+      </div>
+
+      <!-- VACANCY: LOCATIONS -->
+      <div class="page" id="page-vac-locations">
+        <div class="section-header">
+          <div>
+            <div class="section-title">مواقع تهمك</div>
+            <div class="section-subtitle">حفظ مواقع عقارات على الخريطة</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary btn-sm no-print" onclick="addVacLocation()"><i class="fas fa-plus"></i> إضافة موقع</button>
+            <button class="btn btn-danger btn-sm no-print" id="vacDedupBtn" style="display:none;" onclick="dedupeVacLocations()"><i class="fas fa-broom"></i> حذف التكرارات</button>
+            <button class="btn btn-gold btn-sm no-print" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+          </div>
+        </div>
+        <div class="card no-print">
+          <div class="filter-bar">
+            <select class="form-control" style="width:auto;" id="vacLocCity" onchange="renderVacLocations()"><option value="">كل المدن</option></select>
+            <select class="form-control" style="width:auto;" id="vacLocProp" onchange="renderVacLocations()"><option value="">كل العقارات</option></select>
+          </div>
+        </div>
+        <div id="vacLocContent"></div>
+      </div>
+
+      <!-- VACANCY: DRAFT -->
+      <div class="page" id="page-vac-draft">
+        <div class="section-header">
+          <div>
+            <div class="section-title">مسودة الفوارغ</div>
+            <div class="section-subtitle">مساحة حرة لتدوين الملاحظات (تُحفظ تلقائياً عند الضغط على حفظ)</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="filter-bar" style="justify-content:space-between;margin-bottom:12px;">
+            <select class="form-control" style="width:auto;" id="vacLogTypeFilter" onchange="renderVacDraft()">
+              <option value="">الكل</option>
+              <option value="إضافة وحدة">إضافة</option>
+              <option value="تعديل وحدة">تعديل</option>
+              <option value="حذف وحدة">حذف</option>
+              <option value="حجز وحدة">حجز</option>
+              <option value="فك حجز وحدة">فك حجز</option>
+              <option value="تأجير وحدة">نقل إلى المؤجرة</option>
+            </select>
+            <button class="btn btn-danger btn-sm" id="btnClearVacLog" onclick="clearVacLog()"><i class="fas fa-trash"></i> مسح السجل</button>
+          </div>
+          <div id="vacLogContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div id="vacLogEmpty" class="empty-state" style="display:none;">
+            <i class="fas fa-clipboard-list"></i>
+            <h3>لا توجد أحداث بعد</h3>
+            <p>ستظهر هنا جميع التغييرات التي تحدث في قسم الفوارغ</p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- CONTRACTS: DASHBOARD -->
+      <div class="page" id="page-contracts-dashboard">
+        <div class="section-header">
+          <div>
+            <div class="section-title">لوحة تحكم إدارة العقود</div>
+            <div class="section-subtitle">نظرة عامة سريعة على اتفاقيات التأجير الموثقة وغير الموثقة</div>
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="showPage('contracts-entry')"><i class="fas fa-plus"></i> اتفاقية جديدة</button>
+        </div>
+        <div class="stats-grid" id="contractsDashStats"></div>
+        <div class="card" id="contractsDashRecent" style="margin-top:0;"></div>
+      </div>
+
+      <!-- CONTRACTS: ENTRY -->
+      <div class="page" id="page-contracts-entry">
+        <div class="section-header">
+          <div>
+            <div class="section-title">إدخال اتفاقية جديدة</div>
+            <div class="section-subtitle">اختر نوع الاتفاقية لإدخال بياناتها</div>
+          </div>
+        </div>
+       
+<div class="card" id="contractsTypeChooser">
+  <div style="display:flex; flex-direction:column; gap:16px;">
+
+    <button class="btn btn-danger"
+      style="width:100%; padding:22px 16px; font-size:15px; line-height:1.8;"
+      onclick="showContractForm('new')">
+      <i class="fas fa-file-signature"></i>
+      اتفاقية تأجير جديد
+      <br>
+      <span style="font-size:12px;opacity:.85;">
+        Agreement New Rental
+      </span>
+    </button>
+
+    <button class="btn"
+      style="width:100%; padding:22px 16px; font-size:15px; line-height:1.8; background:#f4d03f;color:#3d3000;"
+      onclick="showContractForm('renew')">
+      <i class="fas fa-file-contract"></i>
+      اتفاقية تجديد عقد
+      <br>
+      <span style="font-size:12px;opacity:.85;">
+        Agreement Renewal Rental
+      </span>
+    </button>
+
+    <button class="btn"
+      style="width:100%; padding:22px 16px; font-size:15px; line-height:1.8; background:var(--warning);color:#fff;"
+      onclick="showContractForm('change')">
+      <i class="fas fa-file-pen"></i>
+      اتفاقية تعديل بيانات
+      <br>
+      <span style="font-size:12px;opacity:.85;">
+        Agreement Edit Data
+      </span>
+    </button>
+
+    <button class="btn"
+      style="width:100%; padding:22px 16px; font-size:15px; line-height:1.8; background:var(--info);color:#fff;"
+      onclick="showContractForm('transfer')">
+      <i class="fas fa-people-arrows"></i>
+      اتفاقية تأجير للغير
+      <br>
+      <span style="font-size:12px;opacity:.85;">
+        Agreement Rental To Third Party
+      </span>
+    </button>
+
+  </div>
+</div>
+
+        <!-- FORM: NEW RENTAL -->
+        <div class="card" id="contractFormNew" style="display:none;">
+          <div style="text-align:center;font-weight:700;font-size:16px;margin-bottom:18px;">اتفاقية تأجير جديد / Agreement New Rental</div>
+          <div id="contractNewFields"></div>
+          <div id="contractNewReceiveFields"></div>
+          <div id="contractNewFinalFields"></div>
+          <div style="display:flex;justify-content:space-between;gap:10px;margin-top:30px;text-align:center;flex-wrap:wrap;">
+          </div>
+          <div style="display:flex;gap:10px;margin-top:24px;">
+            <button class="btn btn-primary" onclick="saveContractAgreement('new', event)"><i class="fas fa-save"></i> حفظ الاتفاقية</button>
+            <button class="btn btn-outline" onclick="cancelContractForm()">إلغاء</button>
+          </div>
+        </div>
+
+        <!-- FORM: RENEW RENTAL -->
+        <div class="card" id="contractFormRenew" style="display:none;">
+          <div style="text-align:center;font-weight:700;font-size:16px;margin-bottom:18px;">اتفاقية تجديد عقد / Agreement Renewal Rental</div>
+          <div id="contractRenewFields"></div>
+          <div id="contractRenewReceiveFields"></div>
+          <div id="contractRenewFinalFields"></div>
+          <div style="display:flex;justify-content:space-between;gap:10px;margin-top:30px;text-align:center;flex-wrap:wrap;">
+          </div>
+          <div style="display:flex;gap:10px;margin-top:24px;">
+            <button class="btn btn-primary" onclick="saveContractAgreement('renew', event)"><i class="fas fa-save"></i> حفظ الاتفاقية</button>
+            <button class="btn btn-outline" onclick="cancelContractForm()">إلغاء</button>
+          </div>
+        </div>
+
+        <!-- FORM: CHANGE RENTAL -->
+        <div class="card" id="contractFormChange" style="display:none;">
+          <div style="text-align:center;font-weight:700;font-size:16px;margin-bottom:18px;">اتفاقية تعديل بيانات / Agreement Edit Data</div>
+          <div id="contractChangeFields"></div>
+          <div id="contractChangeReceiveFields"></div>
+          <div id="contractChangeFinalFields" style="margin-top:14px;"></div>
+          <div style="display:flex;justify-content:space-between;gap:10px;margin-top:30px;text-align:center;flex-wrap:wrap;">
+          </div>
+          <div style="display:flex;gap:10px;margin-top:24px;">
+            <button class="btn btn-primary" onclick="saveContractAgreement('change', event)"><i class="fas fa-save"></i> حفظ الاتفاقية</button>
+            <button class="btn btn-outline" onclick="cancelContractForm()">إلغاء</button>
+          </div>
+        </div>
+
+        <!-- FORM: TRANSFER RENTAL -->
+        <div class="card" id="contractFormTransfer" style="display:none;">
+          <div style="text-align:center;font-weight:700;font-size:16px;margin-bottom:18px;">اتفاقية تأجير للغير / Agreement Rental To Third Party</div>
+          <div id="contractTransferFields"></div>
+          <div id="contractTransferReceiveFields"></div>
+          <div id="contractTransferFinalFields" style="margin-top:14px;"></div>
+          <div style="display:flex;justify-content:space-between;gap:10px;margin-top:30px;text-align:center;flex-wrap:wrap;">
+          </div>
+          <div style="display:flex;gap:10px;margin-top:24px;">
+            <button class="btn btn-primary" onclick="saveContractAgreement('transfer', event)"><i class="fas fa-save"></i> حفظ الاتفاقية</button>
+            <button class="btn btn-outline" onclick="cancelContractForm()">إلغاء</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTRACTS: UNDOCUMENTED -->
+      <div class="page" id="page-contracts-undocumented">
+        <div class="section-header">
+          <div>
+            <div class="section-title">الاتفاقيات الغير موثقة</div>
+            <div class="section-subtitle">اتفاقيات بانتظار التوثيق الإلكتروني من المدير أو المشرف</div>
+          </div>
+        </div>
+        <div class="card no-print">
+          <div class="filter-bar">
+            <input type="text" class="form-control" style="width:auto;min-width:200px;" id="contractsUndocSearch" placeholder="ابحث بالاسم أو جزء منه..." oninput="renderContractsUndocumented()" autocomplete="off">
+            <select class="form-control" style="width:auto;" id="contractsUndocTypeFilter" onchange="renderContractsUndocumented()">
+              <option value="">كل الأنواع</option>
+              <option value="new">اتفاقية تأجير جديد</option>
+              <option value="renew">اتفاقية تجديد عقد</option>
+              <option value="change">اتفاقية تعديل بيانات</option>
+              <option value="transfer">اتفاقية تأجير للغير</option>
+            </select>
+            <select class="form-control" style="width:auto;" id="contractsUndocMonthFilter" onchange="renderContractsUndocumented()"><option value="">كل الأشهر</option></select>
+            <button class="btn btn-outline btn-sm" onclick="clearContractFilter('contractsUndoc')"><i class="fas fa-filter-circle-xmark"></i> إزالة الفلاتر</button>
+          </div>
+        </div>
+        <div id="contractsUndocContent"></div>
+      </div>
+
+      <!-- CONTRACTS: DOCUMENTED -->
+      <div class="page" id="page-contracts-documented">
+        <div class="section-header">
+          <div>
+            <div class="section-title">الاتفاقيات الموثقة</div>
+            <div class="section-subtitle">اتفاقيات تم توثيقها إلكترونياً</div>
+          </div>
+        </div>
+        <div class="card no-print">
+          <div class="filter-bar">
+            <input type="text" class="form-control" style="width:auto;min-width:200px;" id="contractsDocSearch" placeholder="ابحث بالاسم أو جزء منه..." oninput="renderContractsDocumented()" autocomplete="off">
+            <select class="form-control" style="width:auto;" id="contractsDocTypeFilter" onchange="renderContractsDocumented()">
+              <option value="">كل الأنواع</option>
+              <option value="new">اتفاقية تأجير جديد</option>
+              <option value="renew">اتفاقية تجديد عقد</option>
+              <option value="change">اتفاقية تعديل بيانات</option>
+              <option value="transfer">اتفاقية تأجير للغير</option>
+            </select>
+            <select class="form-control" style="width:auto;" id="contractsDocMonthFilter" onchange="renderContractsDocumented()"><option value="">كل الأشهر</option></select>
+            <button class="btn btn-outline btn-sm" onclick="clearContractFilter('contractsDoc')"><i class="fas fa-filter-circle-xmark"></i> إزالة الفلاتر</button>
+          </div>
+        </div>
+        <div id="contractsDocContent"></div>
+      </div>
+
+      <!-- CONTRACTS: DRAFT -->
+      <div class="page" id="page-contracts-draft">
+        <div class="section-header">
+          <div>
+            <div class="section-title">مسودة إدارة العقود</div>
+            <div class="section-subtitle">سجل بجميع عمليات الإضافة والتعديل والحذف على الاتفاقيات</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="filter-bar" style="justify-content:space-between;">
+            <select class="form-control" style="width:auto;" id="contractsDraftType" onchange="renderContractsDraft()">
+              <option value="">الكل</option>
+              <option value="add">إضافة</option>
+              <option value="edit">تعديل</option>
+              <option value="document">توثيق</option>
+              <option value="delete">حذف</option>
+            </select>
+            <button class="btn btn-danger btn-sm" id="clearContractsDraftBtn" onclick="clearContractsDraftLog()"><i class="fas fa-trash"></i> مسح كامل المسودة</button>
+          </div>
+          <div id="contractsDraftContainer" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;"></div>
+          <div id="contractsDraftEmpty" class="empty-state" style="display:none;">
+            <i class="fas fa-clipboard-list"></i>
+            <h3>لا توجد أحداث بعد</h3>
+            <p>ستظهر هنا جميع التغييرات التي تحدث في إدارة العقود</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- UNITS: DASHBOARD -->
+      <div class="page" id="page-units-dashboard">
+        <div class="section-header">
+          <div>
+            <div class="section-title">لوحة تحكم إدارة الوحدات</div>
+            <div class="section-subtitle">نظرة عامة سريعة على العقارات والوحدات المسجلة</div>
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="showPage('units-entry')"><i class="fas fa-plus"></i> إضافة وحدة</button>
+        </div>
+        <div class="stats-grid" id="unitsDashStats"></div>
+        <div class="card" id="unitsDashProps" style="margin-top:0;"></div>
+      </div>
+
+      <!-- UNITS: NEW ENTRY -->
+      <div class="page" id="page-units-entry">
+        <div class="section-header">
+          <div>
+            <div class="section-title">إدارة الوحدات — إدخال جديد</div>
+            <div class="section-subtitle">إضافة وحدة جديدة أو البحث عن عقار لعرض وحداته</div>
+          </div>
+          <button class="btn btn-gold btn-sm no-print" onclick="printUnitsPage()"><i class="fas fa-print"></i> طباعة</button>
+        </div>
+        <!-- نموذج الإدخال -->
+        <div class="card">
+          <div class="card-title"><i class="fas fa-plus-circle"></i> إضافة وحدة جديدة</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">اسم العقار</label>
+              <input class="form-control" id="um-propertyName" list="umPropList" placeholder="اختر أو اكتب اسم العقار">
+              <datalist id="umPropList"></datalist>
+            </div>
+            <div class="form-group">
+              <label class="form-label">رقم الشقة</label>
+              <input class="form-control" id="um-aptNo" list="umAptList" placeholder="رقم الشقة">
+              <datalist id="umAptList"></datalist>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">السعر الحالي</label>
+              <input class="form-control" type="number" id="um-currentPrice" placeholder="السعر الحالي">
+            </div>
+            <div class="form-group">
+              <label class="form-label">السعر المقترح</label>
+              <input class="form-control" type="number" id="um-suggestedPrice" list="umPriceList" placeholder="السعر المقترح">
+              <datalist id="umPriceList"></datalist>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">اسم المستأجر</label>
+              <input class="form-control" id="um-tenantName" placeholder="اسم المستأجر">
+            </div>
+            <div class="form-group">
+              <label class="form-label">اسم المسوق</label>
+              <input class="form-control" id="um-agentName" list="umAgentList" placeholder="اختر أو اكتب اسم المسوق">
+              <datalist id="umAgentList"></datalist>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">نوع العميل</label>
+            <input class="form-control" id="um-clientType" placeholder="نوع العميل">
+          </div>
+          <div class="form-group">
+            <label class="form-label">محتويات الشقة</label>
+            <textarea class="form-control" id="um-contents" rows="2" list="umContentsList" placeholder="محتويات الشقة (مثلاً: مكيف، مطبخ...)"></textarea>
+            <datalist id="umContentsList"></datalist>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">تاريخ بداية العقد</label>
+              <input class="form-control" type="date" id="um-contractStart">
+            </div>
+            <div class="form-group">
+              <label class="form-label">تاريخ نهاية العقد</label>
+              <input class="form-control" type="date" id="um-contractEnd">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">عدد الدفعات</label>
+            <input class="form-control" type="text" id="um-payments" placeholder="مثلاً: 4 دفعات">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">رسوم الماء</label>
+              <input class="form-control" type="text" id="um-waterFee" placeholder="رسوم الماء">
+            </div>
+            <div class="form-group">
+              <label class="form-label">رسوم التأمين</label>
+              <input class="form-control" type="text" id="um-insuranceFee" placeholder="رسوم التأمين">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">ملاحظات</label>
+            <textarea class="form-control" id="um-notes" rows="2" placeholder="ملاحظات إضافية"></textarea>
+          </div>
+          <button class="btn btn-primary" style="width:100%;" onclick="saveUnitEntry()"><i class="fas fa-save"></i> حفظ الوحدة</button>
+        </div>
+        <!-- عرض حسب العقار -->
+        <div class="card">
+          <div class="card-title"><i class="fas fa-building"></i> عرض وحدات حسب العقار</div>
+          <div class="filter-bar">
+            <select class="form-control" style="width:auto;" id="umPropertySelect" onchange="renderUnitsByProperty()">
+              <option value="">كل العقارات</option>
+            </select>
+            <select class="form-control" style="width:auto;" id="umFilterVacancy" onchange="renderUnitsByProperty()">
+              <option value="">الوحدات: الكل</option>
+              <option value="vacant">الوحدات الفارغة فقط</option>
+              <option value="occupied">الوحدات غير الفارغة فقط</option>
+            </select>
+            <select class="form-control" style="width:auto;" id="umFilterContract" onchange="renderUnitsByProperty()">
+              <option value="">العقود: الكل</option>
+              <option value="expired">العقود المنتهية فقط</option>
+              <option value="active">العقود غير المنتهية فقط</option>
+            </select>
+            <select class="form-control" style="width:auto;" id="umFilterAgent" onchange="renderUnitsByProperty()">
+              <option value="">كل المسوّقين</option>
+            </select>
+            <select class="form-control" style="width:auto;" id="umSortContract" onchange="renderUnitsByProperty()">
+              <option value="">بدون ترتيب حسب العقد</option>
+              <option value="asc">ترتيب تصاعدي حسب حالة العقد (الأقرب انتهاءً أولاً)</option>
+              <option value="desc">ترتيب تنازلي حسب حالة العقد (الأبعد انتهاءً أولاً)</option>
+            </select>
+            <button class="btn btn-outline btn-sm" onclick="resetUmFilters()"><i class="fas fa-times"></i> إلغاء جميع الفلاتر</button>
+          </div>
+          <div id="umUnitsContent"></div>
+        </div>
+      </div>
+
+      <!-- UNITS: LOG -->
+      <div class="page" id="page-units-log">
+        <div class="section-header">
+          <div>
+            <div class="section-title">مسودة الوحدات</div>
+            <div class="section-subtitle">سجل جميع التغييرات في إدارة الوحدات</div>
+          </div>
+          <button class="btn btn-danger btn-sm no-print" onclick="clearUnitsLog()"><i class="fas fa-trash"></i> مسح السجل بالكامل</button>
+        </div>
+        <div class="card">
+          <div class="filter-bar">
+            <div class="search-bar" style="flex:1;">
+              <i class="fas fa-search"></i>
+              <input type="text" id="umLogSearch" placeholder="ابحث في تفاصيل السجل..." oninput="renderUnitsLog()">
+            </div>
+            <select class="form-control" style="width:auto;" id="umLogActionFilter" onchange="renderUnitsLog()">
+              <option value="">كل العمليات</option>
+              <option value="إضافة وحدة">إضافة</option>
+              <option value="تعديل وحدة">تعديل</option>
+              <option value="حذف وحدة">حذف</option>
+            </select>
+          </div>
+          <div id="umLogContainer" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;"></div>
+          <div id="umLogEmpty" class="empty-state" style="display:none;">
+            <i class="fas fa-clipboard-list"></i>
+            <h3>لا توجد أحداث بعد</h3>
+            <p>ستظهر هنا جميع التغييرات التي تحدث في إدارة الوحدات</p>
+          </div>
+        </div>
+      </div>
+      <!-- BACKUP PAGE -->
+      <div class="page" id="page-backup">
+        <div class="section-header">
+          <div>
+            <div class="section-title">النسخ الاحتياطي والاستعادة</div>
+            <div class="section-subtitle">حفظ واستعادة بيانات النظام</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fas fa-cloud-arrow-down"></i> تصدير البيانات</div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="exportJSON()"><i class="fas fa-file-code"></i> تصدير JSON</button>
+            <button class="btn btn-success" onclick="exportExcel()"><i class="fas fa-file-excel"></i> تصدير Excel</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fas fa-cloud-arrow-up"></i> استعادة البيانات</div>
+          <div style="margin-bottom:14px;padding:14px;background:rgba(245,158,11,0.08);border-radius:8px;border:1px solid rgba(245,158,11,0.25);">
+            <i class="fas fa-triangle-exclamation" style="color:var(--warning);margin-left:8px;"></i>
+            <strong style="color:var(--warning);">تحذير:</strong> استعادة البيانات ستستبدل جميع البيانات الحالية.
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <div>
+              <input type="file" id="importJSON" accept=".json" style="display:none;" onchange="importJSON(event)">
+              <button class="btn btn-primary" onclick="document.getElementById('importJSON').click()"><i class="fas fa-file-import"></i> استيراد JSON</button>
+            </div>
+            <div>
+              <input type="file" id="importExcel" accept=".xlsx,.xls" style="display:none;" onchange="importExcel(event)">
+              <button class="btn btn-success" onclick="document.getElementById('importExcel').click()"><i class="fas fa-file-excel"></i> استيراد Excel</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fas fa-info-circle"></i> معلومات النظام</div>
+          <div id="systemInfo"></div>
+        </div>
+      </div>
+
+      <!-- SETTINGS PAGE -->
+      <div class="page" id="page-settings">
+        <div class="section-header">
+          <div>
+            <div class="section-title">الإعدادات</div>
+            <div class="section-subtitle">تخصيص النظام وتعديل البيانات</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="settings-section">
+            <div class="settings-title"><i class="fas fa-palette" style="color:var(--gold);margin-left:6px;"></i> المظهر</div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">الوضع الليلي</div>
+                <div class="settings-desc">تفعيل وضع الألوان الداكنة</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="darkModeToggle" onchange="toggleDarkMode()">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">لون التمييز</div>
+                <div class="settings-desc">اختر لوناً رئيسياً للنظام</div>
+              </div>
+              <div class="color-options">
+                <div class="color-dot selected" style="background:#c9a227;" onclick="setAccentColor('#c9a227','#a07d15','#e8c44a')"></div>
+                <div class="color-dot" style="background:#3b82f6;" onclick="setAccentColor('#3b82f6','#1d4ed8','#60a5fa')"></div>
+                <div class="color-dot" style="background:#22c55e;" onclick="setAccentColor('#22c55e','#15803d','#4ade80')"></div>
+                <div class="color-dot" style="background:#ef4444;" onclick="setAccentColor('#ef4444','#dc2626','#f87171')"></div>
+                <div class="color-dot" style="background:#a855f7;" onclick="setAccentColor('#a855f7','#7e22ce','#c084fc')"></div>
+              </div>
+            </div>
+          </div>
+          <div class="settings-section">
+            <div class="settings-title"><i class="fas fa-shield-halved" style="color:var(--gold);margin-left:6px;"></i> تعديل البيانات</div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">تصدير الإعدادات</div>
+                <div class="settings-desc">حفظ إعدادات النظام</div>
+              </div>
+              <button class="btn btn-outline btn-sm" onclick="exportSettings()"><i class="fas fa-download"></i> تصدير</button>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-label" style="color:var(--danger);">حذف جميع البيانات</div>
+                <div class="settings-desc">حذف كامل للبيانات مع تأكيد مزدوج</div>
+              </div>
+              <button class="btn btn-danger btn-sm" onclick="deleteAllData()"><i class="fas fa-trash"></i> حذف الكل</button>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">إعادة ضبط الإعدادات</div>
+                <div class="settings-desc">إعادة الإعدادات للقيم الافتراضية</div>
+              </div>
+              <button class="btn btn-outline btn-sm" onclick="resetSettings()"><i class="fas fa-rotate-left"></i> إعادة ضبط</button>
+            </div>
+          </div>
+          <div class="settings-section">
+            <div class="settings-title"><i class="fas fa-circle-info" style="color:var(--gold);margin-left:6px;"></i> معلومات النظام</div>
+            <div style="padding:14px;background:var(--surface2);border-radius:8px;font-size:13px;line-height:2;">
+              <div>الإصدار: <strong>1.0.0</strong></div>
+              <div>مديرة الشركة: <strong>سمر الذكري</strong></div>
+              <div>إعداد وتنفيذ: <strong>المهندس ريان عبدالله الغشيمي</strong></div>
+              <div>اختصارات لوحة المفاتيح: <code>Ctrl+1</code> الرئيسية | <code>Ctrl+2</code> إدخال | <code>Ctrl+3</code> بيانات | <code>Ctrl+P</code> طباعة</div>
+            </div>
+          </div>
+        </div>
+      </div>
+<!-- COLLECTION: DASHBOARD -->
+      <div class="page" id="page-col-dashboard">
+        <div class="section-header">
+          <div>
+            <div class="section-title">لوحة تحكم إدارة التحصيل</div>
+            <div class="section-subtitle">نظرة عامة سريعة على التحصيلات والمتأخرات</div>
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="showPage('col-new-contract')"><i class="fas fa-plus"></i> عقد جديد</button>
+        </div>
+        <div class="stats-grid" id="colDashStats"></div>
+        <div class="card" id="colDashRecent" style="margin-top:0;"></div>
+      </div>
+
+<!-- COLLECTION: NEW CONTRACT -->
+      <div class="page" id="page-col-new-contract">
+        <div class="section-header">
+          <div>
+            <div class="section-title">إدخال عقد جديد</div>
+            <div class="section-subtitle">تسجيل عقد إيجار جديد مع بيانات المستأجر والدفعات</div>
+          </div>
+          <button class="btn btn-gold btn-sm no-print" onclick="colSaveContract()"><i class="fas fa-save"></i> حفظ العقد</button>
+        </div>
+        <!-- بيانات العقار -->
+        <div class="card">
+          <div class="card-title"><i class="fas fa-building"></i> بيانات العقار</div>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label">اسم العقار *</label>
+              <input class="form-control" id="col-propName" list="colPropNameList" placeholder="اسم العقار">
+              <datalist id="colPropNameList"></datalist>
+            </div>
+            <div class="form-group">
+              <label class="form-label">رقم الوحدة *</label>
+              <input class="form-control" id="col-unitNo" list="colUnitNoList" placeholder="رقم الوحدة">
+              <datalist id="colUnitNoList"></datalist>
+            </div>
+            <div class="form-group">
+              <label class="form-label">نوع العقار *</label>
+              <input class="form-control" id="col-propType" list="colPropTypeList" placeholder="سكني / تجاري / ...">
+              <datalist id="colPropTypeList"></datalist>
+            </div>
+          </div>
+        </div>
+        <!-- بيانات المستأجر -->
+        <div class="card">
+          <div class="card-title"><i class="fas fa-user"></i> بيانات المستأجر</div>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label">اسم المستأجر *</label>
+              <input class="form-control" id="col-tenantName" list="colTenantNameList" placeholder="اسم المستأجر">
+              <datalist id="colTenantNameList"></datalist>
+            </div>
+            <div class="form-group">
+              <label class="form-label">ممثل المستأجر <small style="color:var(--text-muted)">(اختياري)</small></label>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input class="form-control" id="col-repName" placeholder="اسم الممثل">
+                <button class="btn btn-outline btn-sm" onclick="colSameAsTenant()" title="نفس المستأجر" style="white-space:nowrap;flex-shrink:0;"><i class="fas fa-copy"></i> نفس المستأجر</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">رقم الجوال *</label>
+              <input class="form-control" id="col-phone" list="colPhoneList" placeholder="05xxxxxxxx" type="tel">
+              <datalist id="colPhoneList"></datalist>
+            </div>
+          </div>
+        </div>
+        <!-- بيانات العقد -->
+        <div class="card">
+          <div class="card-title"><i class="fas fa-file-contract"></i> بيانات العقد</div>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label">رقم العقد <small style="color:var(--text-muted)">(اختياري)</small></label>
+              <input class="form-control" id="col-contractNo" placeholder="رقم العقد">
+            </div>
+            <div class="form-group">
+              <label class="form-label">تاريخ بداية العقد *</label>
+              <input class="form-control" type="date" id="col-startDate" onchange="colCalcPayments()">
+            </div>
+            <div class="form-group">
+              <label class="form-label">تاريخ انتهاء العقد *</label>
+              <input class="form-control" type="date" id="col-endDate">
+            </div>
+          </div>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label">الإيجار السنوي (ريال) *</label>
+              <input class="form-control" type="number" id="col-annualRent" placeholder="0" oninput="colCalcPayments()">
+            </div>
+            <div class="form-group">
+              <label class="form-label">عدد الدفعات *</label>
+              <select class="form-control" id="col-payCount" onchange="colCalcPayments()">
+                <option value="">-- اختر --</option>
+                <option value="1">1 دفعة (سنوية)</option>
+                <option value="2">2 دفعات (نصف سنوية)</option>
+                <option value="4">4 دفعات (ربع سنوية)</option>
+                <option value="6">6 دفعات</option>
+                <option value="12">12 دفعة (شهرية)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">مبلغ التأمين (ريال) <small style="color:var(--text-muted)">(اختياري)</small></label>
+              <input class="form-control" type="number" id="col-deposit" placeholder="0">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">اسم المسوق <small style="color:var(--text-muted)">(اختياري)</small></label>
+              <input class="form-control" id="col-agentName" list="colAgentNameList" placeholder="اسم المسوق">
+              <datalist id="colAgentNameList"></datalist>
+            </div>
+            <div class="form-group">
+              <label class="form-label">ملاحظات *</label>
+              <input class="form-control" id="col-notes" placeholder="أي ملاحظات على العقد">
+            </div>
+          </div>
+        </div>
+        <!-- جدول الدفعات المحسوب -->
+        <div class="card" id="col-payments-preview" style="display:none;">
+          <div class="card-title"><i class="fas fa-calendar-check"></i> جدول الدفعات — يمكنك تعديل تواريخ الاستحقاق</div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr>
+                <th>#</th><th>مبلغ الدفعة</th><th>تاريخ الاستحقاق</th><th>الحالة</th>
+              </tr></thead>
+              <tbody id="col-payments-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLLECTION: VIEW DATA -->
+      <div class="page" id="page-col-view">
+        <div class="section-header">
+          <div>
+            <div class="section-title">عرض البيانات</div>
+            <div class="section-subtitle">جميع العقود المسجلة مع إمكانية البحث والتعديل</div>
+          </div>
+          <button class="btn btn-gold btn-sm no-print" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+        </div>
+        <div class="card no-print">
+          <div class="filter-bar">
+            <div class="search-bar" style="flex:1;min-width:180px;">
+              <i class="fas fa-search"></i>
+              <input type="text" id="colViewSearch" placeholder="بحث باسم المستأجر أو رقم الجوال..." oninput="renderColView()">
+            </div>
+            <select class="form-control" style="width:auto;" id="colViewProp" onchange="renderColView()"><option value="">كل العقارات</option></select>
+            <select class="form-control" style="width:auto;" id="colViewAgent" onchange="renderColView()"><option value="">كل المسوقين</option></select>
+            <select class="form-control" style="width:auto;" id="colViewStatus" onchange="renderColView()">
+              <option value="">كل الحالات</option>
+              <option value="active">نشط</option>
+              <option value="expired">منتهي</option>
+              <option value="cancelled">ملغي</option>
+            </select>
+          </div>
+        </div>
+        <div id="colViewContent"></div>
+      </div>
+
+      <!-- COLLECTION: COLLECTIONS -->
+      <div class="page" id="page-col-collections">
+        <div class="section-header">
+          <div>
+            <div class="section-title">التحصيلات</div>
+            <div class="section-subtitle">متابعة المدفوعات والدفعات المسددة</div>
+          </div>
+          <button class="btn btn-gold btn-sm no-print" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+        </div>
+        <div class="stats-grid" id="colCollStats"></div>
+        <div class="card no-print">
+          <div class="filter-bar">
+            <select class="form-control" style="width:auto;" id="colCollProp" onchange="renderColCollections()"><option value="">كل العقارات</option></select>
+          </div>
+        </div>
+        <div id="colCollContent"></div>
+      </div>
+
+      <!-- COLLECTION: OVERDUE -->
+      <div class="page" id="page-col-overdue">
+        <div class="section-header">
+          <div>
+            <div class="section-title">المتأخرات</div>
+            <div class="section-subtitle">المستأجرون المتأخرون في السداد</div>
+          </div>
+          <button class="btn btn-gold btn-sm no-print" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+        </div>
+        <div class="card no-print">
+          <div class="filter-bar">
+            <select class="form-control" style="width:auto;" id="colOverdueProp" onchange="renderColOverdue()"><option value="">كل العقارات</option></select>
+          </div>
+        </div>
+        <div id="colOverdueContent"></div>
+      </div>
+
+      <!-- COLLECTION: ALERTS -->
+      <div class="page" id="page-col-alerts">
+        <div class="section-header">
+          <div>
+            <div class="section-title">التنبيهات</div>
+            <div class="section-subtitle">المستأجرون المقتربون من موعد الدفعة</div>
+          </div>
+        </div>
+        <div class="card no-print">
+          <div class="filter-bar">
+            <select class="form-control" style="width:auto;" id="colAlertsProp" onchange="renderColAlerts()"><option value="">كل العقارات</option></select>
+          </div>
+        </div>
+        <div id="colAlertsContent"></div>
+      </div>
+
+      <!-- COLLECTION: TENANTS -->
+      <div class="page" id="page-col-tenants">
+        <div class="section-header">
+          <div>
+            <div class="section-title">أرقام المستأجرين</div>
+            <div class="section-subtitle">دليل أرقام جوالات المستأجرين</div>
+          </div>
+          <div style="display:flex;gap:8px;" class="no-print">
+            <button class="btn btn-primary btn-sm" onclick="colExportTenantsExcel()"><i class="fas fa-file-excel"></i> تصدير Excel</button>
+            <button class="btn btn-gold btn-sm" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+          </div>
+        </div>
+        <div class="card no-print">
+          <div class="filter-bar">
+            <select class="form-control" style="width:auto;" id="colTenantsProp" onchange="renderColTenants()"><option value="">كل العقارات</option></select>
+            <select class="form-control" style="width:auto;" id="colTenantsAgent" onchange="renderColTenants()"><option value="">كل المسوقين</option></select>
+          </div>
+        </div>
+        <div id="colTenantsContent"></div>
+      </div>
+
+      <!-- COLLECTION: LOG -->
+      <div class="page" id="page-col-log">
+        <div class="section-header">
+          <div>
+            <div class="section-title">مسودة التحصيل</div>
+            <div class="section-subtitle">سجل جميع العمليات من إضافة وتعديل وحذف</div>
+          </div>
+          <button class="btn btn-danger btn-sm no-print" onclick="colClearLog()"><i class="fas fa-trash"></i> مسح السجل</button>
+        </div>
+        <div class="card no-print">
+          <div class="filter-bar">
+            <select class="form-control" style="width:auto;" id="colLogType" onchange="renderColLog()">
+              <option value="">كل العمليات</option>
+              <option value="add">إضافة</option>
+              <option value="edit">تعديل</option>
+              <option value="delete">حذف</option>
+            </select>
+          </div>
+        </div>
+        <div id="colLogContent"></div>
+      </div>
+
+      <!-- EMPLOYEES: DASHBOARD -->
+      <div class="page" id="page-emp-dashboard">
+        <div class="section-header">
+          <div>
+            <div class="section-title">لوحة تحكم إدارة الموظفين</div>
+            <div class="section-subtitle">نظرة عامة سريعة على بيانات الموظفين</div>
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="showPage('emp-entry')"><i class="fas fa-plus"></i> إضافة موظف</button>
+        </div>
+        <div class="stats-grid emp-stats-compact" id="empDashStats"></div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-title"><i class="fas fa-sitemap"></i> توزيع الموظفين حسب القسم</div>
+          <div id="empDashDeptTable"></div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-title"><i class="fas fa-user-clock"></i> أحدث الموظفين المضافين</div>
+          <div id="empDashRecent"></div>
+        </div>
+      </div>
+
+      <!-- EMPLOYEES: NEW ENTRY -->
+      <div class="page" id="page-emp-entry">
+        <div class="section-header">
+          <div>
+            <div class="section-title">إدخال جديد — إدارة الموظفين</div>
+            <div class="section-subtitle">إضافة موظف جديد إلى السجل</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fas fa-user-plus"></i> إضافة موظف جديد</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">اسم الموظف *</label>
+              <input class="form-control" id="emp-name" placeholder="اسم الموظف">
+            </div>
+            <div class="form-group">
+              <label class="form-label">الرقم الشخصي *</label>
+              <input class="form-control" id="emp-personalId" placeholder="رقم الهوية/الإقامة">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">رقم الشركة (إن وجد)</label>
+              <input class="form-control" id="emp-companyId" placeholder="الرقم الوظيفي بالشركة">
+            </div>
+            <div class="form-group">
+              <label class="form-label">الراتب الكلي</label>
+              <input class="form-control" type="number" id="emp-salary" placeholder="الراتب الكلي">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">القسم</label>
+              <input class="form-control" id="emp-department" list="empDeptList" placeholder="القسم">
+              <datalist id="empDeptList"></datalist>
+            </div>
+            <div class="form-group">
+              <label class="form-label">المدير المباشر</label>
+              <input class="form-control" id="emp-manager" list="empManagerList" placeholder="المدير المباشر">
+              <datalist id="empManagerList"></datalist>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">الحالة الاجتماعية</label>
+              <select class="form-control" id="emp-marital">
+                <option value="">-- اختر --</option>
+                <option value="أعزب">أعزب</option>
+                <option value="متزوج">متزوج</option>
+                <option value="مطلق">مطلق</option>
+                <option value="أرمل">أرمل</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">الجنس</label>
+              <select class="form-control" id="emp-gender">
+                <option value="">-- اختر --</option>
+                <option value="ذكر">ذكر</option>
+                <option value="أنثى">أنثى</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">الجنسية</label>
+              <input class="form-control" id="emp-nationality" list="empNatList" placeholder="الجنسية">
+              <datalist id="empNatList"></datalist>
+            </div>
+            <div class="form-group" style="display:flex;align-items:flex-end;">
+              <button class="btn btn-primary" style="width:100%;" onclick="addEmployee()"><i class="fas fa-save"></i> حفظ الموظف</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fas fa-users"></i> الموظفون المضافون</div>
+          <div class="agents-grid" id="empGrid"></div>
+        </div>
+      </div>
+
+      <!-- EMPLOYEES: LIST -->
+      <div class="page" id="page-emp-list">
+        <div class="section-header">
+          <div>
+            <div class="section-title">الموظفون المسجلون</div>
+            <div class="section-subtitle">عرض وتعديل جميع الموظفين</div>
+          </div>
+          <button class="btn btn-gold btn-sm no-print" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+        </div>
+        <div class="card no-print">
+          <div class="filter-bar">
+            <div class="search-bar">
+              <i class="fas fa-search"></i>
+              <input type="text" placeholder="بحث بالاسم، الرقم الشخصي، القسم..." id="empSearch" oninput="renderEmpList()">
+            </div>
+            <select class="form-control" style="width:auto;" id="empFilterDept" onchange="renderEmpList()"><option value="">كل الأقسام</option></select>
+            <select class="form-control" style="width:auto;" id="empFilterGender" onchange="renderEmpList()">
+              <option value="">الكل — الجنس</option>
+              <option value="ذكر">ذكر</option>
+              <option value="أنثى">أنثى</option>
+            </select>
+            <select class="form-control" style="width:auto;" id="empFilterMarital" onchange="renderEmpList()">
+              <option value="">الكل — الحالة الاجتماعية</option>
+              <option value="أعزب">أعزب</option>
+              <option value="متزوج">متزوج</option>
+              <option value="مطلق">مطلق</option>
+              <option value="أرمل">أرمل</option>
+            </select>
+            <select class="form-control" style="width:auto;" id="empFilterNat" onchange="renderEmpList()"><option value="">كل الجنسيات</option></select>
+            <button class="btn btn-outline btn-sm" onclick="clearEmpFilters()"><i class="fas fa-times"></i> مسح الفلاتر</button>
+          </div>
+          <div class="table-wrapper">
+            <table id="empTable">
+              <thead>
+                <tr>
+                  <th>#</th><th>اسم الموظف</th><th>الرقم الشخصي</th><th>رقم الشركة</th><th>الراتب الكلي</th>
+                  <th>القسم</th><th>المدير المباشر</th><th>الحالة الاجتماعية</th><th>الجنس</th><th>الجنسية</th><th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="empTableBody"></tbody>
+            </table>
+          </div>
+          <div id="empTableEmpty" class="empty-state" style="display:none;">
+            <i class="fas fa-user-slash"></i><h3>لا يوجد موظفون</h3><p>ابدأ بإضافة موظف جديد</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- EMPLOYEES: DRAFT/LOG -->
+      <div class="page" id="page-emp-draft">
+        <div class="section-header">
+          <div>
+            <div class="section-title">مسودة إدارة الموظفين</div>
+            <div class="section-subtitle">سجل جميع العمليات من إضافة وتعديل وحذف</div>
+          </div>
+          <button class="btn btn-danger btn-sm no-print" onclick="clearEmpLog()"><i class="fas fa-trash"></i> مسح السجل</button>
+        </div>
+        <div class="card no-print">
+          <div class="filter-bar">
+            <select class="form-control" style="width:auto;" id="empLogType" onchange="renderEmpDraft()">
+              <option value="">كل العمليات</option>
+              <option value="add">إضافة</option>
+              <option value="edit">تعديل</option>
+              <option value="delete">حذف</option>
+            </select>
+          </div>
+        </div>
+        <div class="card">
+          <div id="empLogContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div id="empLogEmpty" class="empty-state" style="display:none;">
+            <i class="fas fa-clipboard-list"></i><h3>لا توجد أحداث بعد</h3><p>ستظهر هنا جميع التغييرات التي تحدث في إدارة الموظفين</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- USERS: ENTRY -->
+      <div class="page" id="page-users-entry">
+        <div class="section-header">
+          <div>
+            <div class="section-title">إدخال جديد — إدارة المستخدمين</div>
+            <div class="section-subtitle">إضافة حساب مستخدم وتحديد صلاحياته</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fas fa-user-plus"></i> بيانات المستخدم</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">الاسم *</label>
+              <input class="form-control" id="usr-name" list="usrNameList" placeholder="اختر من المسوقين أو الموظفين المسجلين">
+              <datalist id="usrNameList"></datalist>
+            </div>
+            <div class="form-group">
+              <label class="form-label">اسم المستخدم *</label>
+              <input class="form-control" id="usr-username" placeholder="username">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">كلمة المرور *</label>
+              <input class="form-control" type="password" id="usr-password" placeholder="كلمة المرور">
+            </div>
+            <div class="form-group">
+              <label class="form-label">الدور *</label>
+              <select class="form-control" id="usr-role" onchange="usrApplyRolePreset()">
+                <option value="مدير">مدير</option>
+                <option value="مشرف">مشرف</option>
+                <option value="مسوق">مسوق</option>
+                <option value="موظف">موظف</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">الحالة *</label>
+              <select class="form-control" id="usr-status">
+                <option value="active">نشط</option>
+                <option value="suspended">موقوف</option>
+              </select>
+            </div>
+            <div class="form-group" style="display:flex;align-items:flex-end;">
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--text);">
+                <input type="checkbox" id="usr-viewonly" style="width:18px;height:18px;">
+                وضع العرض فقط (منع الإضافة/التعديل/الحذف من كل الأقسام المسموحة)
+              </label>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="card-title" style="font-size:14px;"><i class="fas fa-shield-halved"></i> صلاحيات الوصول للأقسام</div>
+          <div class="section-subtitle" style="margin-bottom:10px;">حدد الأقسام الرئيسية والفرعية التي يمكن لهذا المستخدم مشاهدتها والوصول إليها. دور "مدير" يملك وصولاً كاملاً دائمًا.</div>
+          <div id="usrPermsTree"></div>
+          <div style="margin-top:16px;">
+            <button class="btn btn-gold" onclick="addUser()"><i class="fas fa-check"></i> حفظ المستخدم</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- USERS: LIST -->
+      <div class="page" id="page-users-list">
+        <div class="section-header">
+          <div>
+            <div class="section-title">المستخدمون المسجلون</div>
+            <div class="section-subtitle">إدارة حسابات المستخدمين وصلاحياتهم</div>
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="showPage('users-entry')"><i class="fas fa-plus"></i> مستخدم جديد</button>
+        </div>
+        <div class="card">
+          <div id="usrListContent"></div>
+        </div>
+      </div>
+
+      <!-- MAINTENANCE: DASHBOARD -->
+      <div class="page" id="page-maint-dashboard">
+        <div class="section-header">
+          <div>
+            <div class="section-title">لوحة تحكم إدارة الصيانة</div>
+            <div class="section-subtitle">نظرة عامة سريعة على طلبات وجداول الصيانة</div>
+          </div>
+          <button class="btn btn-gold btn-sm" onclick="showPage('maint-new')"><i class="fas fa-plus"></i> طلب جديد</button>
+        </div>
+        <div class="stats-grid" id="maintDashStats"></div>
+        <div class="card" id="maintDashUrgent" style="margin-top:0;"></div>
+      </div>
+
+      <!-- MAINTENANCE: NEW REQUEST -->
+      <div class="page" id="page-maint-new">
+        <div class="section-header">
+          <div>
+            <div class="section-title">إنشاء طلب صيانة</div>
+            <div class="section-subtitle">تسجيل طلب صيانة جديد</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fas fa-screwdriver-wrench"></i> بيانات الطلب</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">عنوان الطلب *</label>
+              <input class="form-control" id="maint-title" placeholder="مثال: تسريب مياه">
+            </div>
+            <div class="form-group">
+              <label class="form-label">العقار</label>
+              <select class="form-control" id="maint-property">
+                <option value="">-- اختر العقار --</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">رقم الوحدة/الشقة</label>
+              <input class="form-control" id="maint-unit" placeholder="رقم الوحدة">
+            </div>
+            <div class="form-group">
+              <label class="form-label">الأولوية</label>
+              <select class="form-control" id="maint-priority">
+                <option value="عادية">عادية</option>
+                <option value="عاجلة">عاجلة</option>
+                <option value="طارئة">طارئة</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">اسم مقدّم الطلب</label>
+              <input class="form-control" id="maint-requester" placeholder="المستأجر / الموظف">
+            </div>
+            <div class="form-group">
+              <label class="form-label">المسؤول عن التنفيذ</label>
+              <input class="form-control" id="maint-assignee" list="maintTechList" placeholder="اسم الفني/المقاول">
+              <datalist id="maintTechList"></datalist>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">وصف المشكلة</label>
+            <textarea class="form-control" id="maint-desc" rows="3" placeholder="تفاصيل طلب الصيانة"></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="addMaintRequest()"><i class="fas fa-save"></i> حفظ الطلب</button>
+        </div>
+      </div>
+
+      <!-- MAINTENANCE: TRACK REQUESTS -->
+      <div class="page" id="page-maint-track">
+        <div class="section-header">
+          <div>
+            <div class="section-title">متابعة الطلبات</div>
+            <div class="section-subtitle">متابعة حالة طلبات الصيانة الحالية</div>
+          </div>
+          <button class="btn btn-gold btn-sm no-print" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+        </div>
+        <div class="card no-print">
+          <div class="filter-bar">
+            <div class="search-bar">
+              <i class="fas fa-search"></i>
+              <input type="text" id="maintSearch" placeholder="بحث بالعنوان أو العقار..." oninput="renderMaintTrack()">
+            </div>
+            <select class="form-control" style="width:auto;" id="maintFilterStatus" onchange="renderMaintTrack()">
+              <option value="">كل الحالات</option>
+              <option value="pending">قيد الانتظار</option>
+              <option value="inprogress">قيد التنفيذ</option>
+              <option value="done">مكتمل</option>
+            </select>
+            <select class="form-control" style="width:auto;" id="maintFilterPriority" onchange="renderMaintTrack()">
+              <option value="">كل الأولويات</option>
+              <option value="عادية">عادية</option>
+              <option value="عاجلة">عاجلة</option>
+              <option value="طارئة">طارئة</option>
+            </select>
+          </div>
+        </div>
+        <div id="maintTrackContent"></div>
+
+        <div class="section-header" style="margin-top:24px;">
+          <div>
+            <div class="section-title">بلاغات نموذج الصيانة (Google Form)</div>
+            <div class="section-subtitle">البلاغات الواردة تلقائياً من نموذج بلاغ الصيانة الإلكتروني</div>
+          </div>
+        </div>
+        <div class="card no-print" style="margin-top:0;">
+          <div class="filter-bar" style="justify-content:space-between;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm btn-primary" id="maintSheetFilterAll" onclick="setMaintSheetFilter('')">الكل</button>
+              <button class="btn btn-outline btn-sm" id="maintSheetFilterDone" onclick="setMaintSheetFilter('done')">عمليات تامة</button>
+              <button class="btn btn-outline btn-sm" id="maintSheetFilterPending" onclick="setMaintSheetFilter('pending')">عمليات غير تامة</button>
+            </div>
+            <button class="btn btn-gold btn-sm" onclick="manualSyncMaintSheetRequests()"><i class="fas fa-sync"></i> مزامنة الطلبات من النموذج</button>
+          </div>
+        </div>
+        <div id="maintSheetReqContent" style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px;"></div>
+      </div>
+
+      <!-- MAINTENANCE: RECURRING SCHEDULE -->
+      <div class="page" id="page-maint-schedule">
+        <div class="section-header">
+          <div>
+            <div class="section-title">جدولة الصيانة الدورية</div>
+            <div class="section-subtitle">جدولة أعمال الصيانة المتكررة (مثل الفحص الدوري للمكيفات)</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fas fa-calendar-plus"></i> إضافة جدول صيانة دورية</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">وصف عمل الصيانة *</label>
+              <input class="form-control" id="ms-title" placeholder="مثال: فحص المكيفات">
+            </div>
+            <div class="form-group">
+              <label class="form-label">العقار</label>
+              <select class="form-control" id="ms-property">
+                <option value="">-- اختر العقار --</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">التكرار</label>
+              <select class="form-control" id="ms-freq">
+                <option value="monthly">شهري</option>
+                <option value="quarterly">ربع سنوي</option>
+                <option value="yearly">سنوي</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">تاريخ الاستحقاق القادم *</label>
+              <input class="form-control" type="date" id="ms-nextDue">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">ملاحظات</label>
+            <input class="form-control" id="ms-notes" placeholder="ملاحظات إضافية">
+          </div>
+          <button class="btn btn-primary" onclick="addMaintSchedule()"><i class="fas fa-save"></i> حفظ الجدول</button>
+        </div>
+        <div class="card">
+          <div class="card-title"><i class="fas fa-calendar-days"></i> الجداول الدورية</div>
+          <div id="maintScheduleContent"></div>
+        </div>
+      </div>
+
+      <!-- MAINTENANCE: LOG (PROPERTY / UNIT / NOTES BOOK) -->
+      <div class="page" id="page-maint-log">
+        <div class="section-header">
+          <div>
+            <div class="section-title">سجل الصيانة</div>
+            <div class="section-subtitle" id="maintLogSubtitle">سجل الوظائف والمهام الخاصة بالصيانة</div>
+          </div>
+          <button class="btn btn-gold btn-sm no-print" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+        </div>
+        <div id="maintLogContent"></div>
+      </div>
+
+      <!-- MAINTENANCE: DRAFT/LOG (ACTIVITY) -->
+      <div class="page" id="page-maint-draft">
+        <div class="section-header">
+          <div>
+            <div class="section-title">مسودة الصيانة</div>
+            <div class="section-subtitle">سجل جميع العمليات من إضافة وتعديل وحذف</div>
+          </div>
+          <button class="btn btn-danger btn-sm no-print" id="clearMaintDraftBtn" onclick="clearMaintDraftLog()"><i class="fas fa-trash"></i> مسح السجل</button>
+        </div>
+        <div class="card no-print">
+          <div class="filter-bar">
+            <select class="form-control" style="width:auto;" id="maintDraftType" onchange="renderMaintDraft()">
+              <option value="">كل العمليات</option>
+              <option value="add">إضافة</option>
+              <option value="edit">تعديل</option>
+              <option value="delete">حذف</option>
+            </select>
+          </div>
+        </div>
+        <div class="card">
+          <div id="maintDraftContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div id="maintDraftEmpty" class="empty-state" style="display:none;">
+            <i class="fas fa-clipboard-list"></i><h3>لا توجد أحداث بعد</h3><p>ستظهر هنا جميع التغييرات التي تحدث في إدارة الصيانة</p>
+          </div>
+        </div>
+      </div>
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<script src="js/core/config-storage.js"></script>
+<script src="js/core/state-save.js"></script>
+<script src="js/core/ui-shell.js"></script>
+<script src="js/core/repository-base.js"></script>
+<script src="js/modules/dashboard.js"></script>
+<script src="js/modules/vacancies.js?v=20261121"></script>
+<script src="js/modules/vacancy-share.js?v=20261121"></script>
+<script src="js/modules/agents.js"></script>
+<script src="js/modules/data-management.js"></script>
+<script src="js/modules/reports.js"></script>
+<script src="js/modules/excel-service.js"></script>
+<script src="js/modules/units.js"></script>
+<script src="js/modules/backup-settings.js"></script>
+<script src="js/modules/collections.js"></script>
+<script src="js/core/keyboard-shortcuts.js"></script>
+<script src="js/modules/employees.js"></script>
+<script src="js/modules/maintenance.js"></script>
+<script src="js/modules/contracts.js"></script>
+<script src="js/modules/section-dashboards.js"></script>
+<script src="js/modules/users-auth.js"></script>
+<script src="js/core/realtime-sync.js"></script>
+<script src="js/core/notifications-nav.js"></script>
+</body>
+</html>

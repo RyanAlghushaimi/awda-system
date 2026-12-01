@@ -488,23 +488,49 @@
         </div>
       </div>
 
-      <!-- VACANCY: AVAILABLE -->
-      <div class="page" id="page-vac-available">
-        <div class="section-header">
-          <div>
-            <div class="section-title">الوحدات المتاحة</div>
-            <div class="section-subtitle">جميع الوحدات المتاحة حالياً، وتشمل الوحدات المستقبلية (تظهر بلون أصفر حتى يحل تاريخ توفرها)</div>
-          </div>
-          <button class="btn btn-gold btn-sm no-print" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
+
+    <!-- VACANCY: AVAILABLE -->
+    <div class="page" id="page-vac-available">
+      <div class="section-header">
+        <div>
+          <div class="section-title">الوحدات المتاحة</div>
+          <div class="section-subtitle">جميع الوحدات المتاحة حالياً، وتشمل الوحدات المستقبلية (تظهر بلون أصفر حتى يحل تاريخ توفرها)</div>
         </div>
-        <div class="card no-print">
-          <div class="filter-bar">
-            <select class="form-control" style="width:auto;" id="vacAvailCity" onchange="onVacCityFilterChange('vacAvail','available')"><option value="">كل المدن</option></select>
-            <select class="form-control" style="width:auto;" id="vacAvailProp" onchange="renderVacantList('available')"><option value="">كل العقارات</option></select>
-          </div>
-        </div>
-        <div id="vacAvailContent"></div>
+        <button class="btn btn-gold btn-sm no-print" onclick="window.print()"><i class="fas fa-print"></i> طباعة</button>
       </div>
+    
+      <!-- PERFORMANCE TARGETS -->
+      <div class="card" style="margin-bottom:20px; border-right:4px solid #c9a44c;">
+        <div style="font-weight:700; font-size:16px; margin-bottom:14px;">
+          ضوابط تحقيق الأهداف لفريقي التأجير والبيع
+        </div>
+    
+        <div style="margin-bottom:14px;">
+          <div style="font-weight:700; margin-bottom:6px;">أولاً: فريق التأجير</div>
+          <ul style="margin:0; padding-right:20px; line-height:2;">
+            <li>الهدف هو تحقيق إجمالي قيمة إيجارية لا تقل عن <strong>100,000 ريال</strong>.</li>
+            <li>يشترط أن يتم تحقيق هذا المبلغ من خلال تأجير <strong>عقارين فأكثر</strong>.</li>
+            <li>في حال تأجير عقار واحد بقيمة 100,000 ريال أو أكثر، فلا يُعتبر الموظف محققاً للهدف.</li>
+          </ul>
+        </div>
+    
+        <div style="border-top:1px solid #eee; padding-top:12px;">
+          <div style="font-weight:700; margin-bottom:6px;">ثانياً: فريق البيع</div>
+          <ul style="margin:0; padding-right:20px; line-height:2;">
+            <li>يشترط تحقيق سعي (عمولة) بقيمة لا تقل عن <strong>6,000 ريال</strong> لاعتبار الموظف محققاً للهدف.</li>
+          </ul>
+        </div>
+      </div>
+    
+      <div class="card no-print">
+        <div class="filter-bar">
+          <select class="form-control" style="width:auto;" id="vacAvailCity" onchange="onVacCityFilterChange('vacAvail','available')"><option value="">كل المدن</option></select>
+          <select class="form-control" style="width:auto;" id="vacAvailProp" onchange="renderVacantList('available')"><option value="">كل العقارات</option></select>
+        </div>
+      </div>
+      <div id="vacAvailContent"></div>
+    </div>
+
 
       <!-- VACANCY: RESERVED -->
       <div class="page" id="page-vac-reserved">

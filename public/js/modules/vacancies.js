@@ -314,6 +314,16 @@ function renderVacantList(status) {
     const gk = (u.city||'بدون مدينة') + '|' + (u.propertyName||'بدون اسم عقار');
     (groups[gk] = groups[gk] || []).push(u);
   });
+  // ترتيب الشقق تصاعديًا حسب عمود الشقة (ترتيب رقمي طبيعي، والفارغ في النهاية)
+  Object.keys(groups).forEach(gk => {
+    groups[gk].sort((a, b) => {
+      const x = String(a.aptNo ?? '').trim(), y = String(b.aptNo ?? '').trim();
+      if (!x && !y) return 0;
+      if (!x) return 1;
+      if (!y) return -1;
+      return x.localeCompare(y, 'en', { numeric: true, sensitivity: 'base' });
+    });
+  });
   const el = document.getElementById(prefix+'Content');
   if (!list.length) { el.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><h3>لا توجد وحدات</h3></div>'; return; }
   let html = '';

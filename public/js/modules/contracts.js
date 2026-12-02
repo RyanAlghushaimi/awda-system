@@ -85,13 +85,13 @@ function clearContractFilter(prefix) {
 }
 // ---- إنشاء حقول النماذج ----
 function cField(id, label, type) {
-  return `<div class="form-group" style="margin-bottom:14px;"><label class="form-label">${label}</label><input class="form-control" id="${id}" type="${type || 'text'}"></div>`;
+  return `<div class="form-group" style="margin-bottom:14px;"><label class="form-label">${label}</label><input class="form-control" id="${id}" type="${type || 'text'}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>`;
 }
 function cTextarea(id, label) {
-  return `<div class="form-group" style="margin-bottom:14px;"><label class="form-label">${label}</label><textarea class="form-control" id="${id}" rows="2"></textarea></div>`;
+  return `<div class="form-group" style="margin-bottom:14px;"><label class="form-label">${label}</label><textarea class="form-control" id="${id}" rows="2" autocomplete="off" spellcheck="false"></textarea></div>`;
 }
 function cDatePair(id1, id2, label) {
-  return `<div class="form-group" style="margin-bottom:14px;"><label class="form-label">${label}</label><div style="display:flex;gap:10px;"><input class="form-control" type="text" id="${id1}" placeholder="يوم/شهر/سنة" maxlength="10" inputmode="numeric" oninput="autoFormatRentalDateInput(this)"><input class="form-control" type="text" id="${id2}"></div></div>`;
+  return `<div class="form-group" style="margin-bottom:14px;"><label class="form-label">${label}</label><div style="display:flex;gap:10px;"><input class="form-control" type="text" id="${id1}" placeholder="يوم/شهر/سنة" maxlength="10" inputmode="numeric" autocomplete="off" oninput="autoFormatRentalDateInput(this)"><input class="form-control" type="text" id="${id2}" autocomplete="off"></div></div>`;
 }
 // تنسيق تلقائي أثناء الكتابة: يحوّل الأرقام المُدخلة إلى صيغة يوم/شهر/سنة
 // بإضافة الشرطات المائلة تلقائيًا (مثال: كتابة 15082026 تصبح 15/08/2026).
@@ -137,7 +137,7 @@ function canViewAllUndocumentedAgreements() {
 function cSoldByField(id) {
   const allowChange = canChangeSoldBy();
   const btn = allowChange ? `<button type="button" class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="openSoldByPicker('${id}')" title="تغيير المسوق"><i class="fas fa-user-edit"></i> تغيير المسوق</button>` : '';
-  return `<div class="form-group" style="margin-bottom:14px;"><label class="form-label">المسوق Sold By</label><input class="form-control" id="${id}" type="text" readonly>${btn}</div>`;
+  return `<div class="form-group" style="margin-bottom:14px;"><label class="form-label">المسوق Sold By</label><input class="form-control" id="${id}" type="text" autocomplete="off" ${allowChange ? 'placeholder="اتركه فارغًا أو اكتب اسمًا يدويًا أو اختر من القائمة"' : 'readonly'}>${btn}</div>`;
 }
 function openSoldByPicker(id) {
   if (!canChangeSoldBy()) return;
@@ -271,7 +271,7 @@ function renderContractsEntryPage() {
     cField('ct-unpaid', 'سداد لم يدفع Unpaid Payment') +
     cTextarea('ct-notes2', 'ملاحظات Notes');
 
-  ['cn-soldBy', 'cr-soldBy', 'cc-soldBy', 'ct-soldBy'].forEach(id => { const el = document.getElementById(id); if (el) el.value = currentUserDisplayName(); });
+  ['cn-soldBy', 'cr-soldBy', 'cc-soldBy', 'ct-soldBy'].forEach(id => { const el = document.getElementById(id); if (el) el.value = canChangeSoldBy() ? '' : currentUserDisplayName(); });
 
   contractEditingId = null;
   document.getElementById('contractsTypeChooser').style.display = '';

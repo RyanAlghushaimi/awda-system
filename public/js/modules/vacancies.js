@@ -1078,7 +1078,8 @@ function printVacSpecs() {
       <span style="font-size:12px;color:#5a6b7d;">المحدد: <strong id="vsTotal"></strong> وحدة</span>
     </div>
     <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;background:#fff8e6;border:1px solid #efd9a0;border-radius:8px;font-size:13px;">
-      <label style="cursor:pointer;"><input type="checkbox" id="vsOptPrice" checked> إظهار السعر</label>
+      <label style="cursor:pointer;"><input type="checkbox" id="vsOptPrice" checked> السعر قبل الضريبة</label>
+      <label style="cursor:pointer;"><input type="checkbox" id="vsOptPriceVat" checked> السعر بعد الضريبة</label>
       <label style="cursor:pointer;"><input type="checkbox" id="vsOptArea" checked> إظهار المساحة</label>
       <label style="cursor:pointer;"><input type="checkbox" id="vsOptEmpty" checked> إظهار الوحدات التي بلا مواصفات/ملاحظات</label>
     </div>
@@ -1122,78 +1123,123 @@ function printVacSpecs() {
       return {
         ids: new Set(ids),
         showPrice: root.querySelector('#vsOptPrice').checked,
+        showPriceVat: root.querySelector('#vsOptPriceVat').checked,
         showArea: root.querySelector('#vsOptArea').checked,
         showEmpty: root.querySelector('#vsOptEmpty').checked
       };
     }
   }).then(r => { if (r.isConfirmed) _vsBuildAndPrint(groups, keys, r.value, today); });
 }
+function _vsMoney(n) {
+  return Number(n).toLocaleString('ar-SA', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+// السعر قبل/بعد الضريبة: نعتمد القيمة المحفوظة، وإن لم توجد نحسبها بنفس منطق النموذج (15%)
+function _vsPrices(u) {
+  const base = Number(u.price) || 0;
+  if (!base) return { base: null, vat: null, noVat: !!u.noVat };
+  let vat = (u.priceVat !== undefined && u.priceVat !== null && String(u.priceVat) !== '')
+    ? Number(u.priceVat)
+    : (u.noVat ? base : Math.round(base * 1.15 * 100) / 100);
+  return { base, vat, noVat: !!u.noVat };
+}
 function _vsBuildAndPrint(groups, keys, opt, today) {
-  let total = 0, sections = '';
+  let total = 0, propsCount = 0, sections = '';
+  const showBase = opt.showPrice, showVat = opt.showPriceVat;
   keys.forEach(gk => {
     let rows = groups[gk].filter(u => opt.ids.has(u.id));
     if (!opt.showEmpty) rows = rows.filter(u => (u.specs || '').trim() || (u.notes || '').trim());
     if (!rows.length) return;
-    total += rows.length;
+    total += rows.length; propsCount++;
     const [c, p] = gk.split('|');
     sections += `<section class="grp">
-      <h3><span>${_vsEsc(p)}</span><small>${_vsEsc(c)} · ${rows.length} وحدة</small></h3>
+      <div class="grp-head">
+        <div class="grp-title"><span class="grp-ico">&#9632;</span>${_vsEsc(p)}</div>
+        <div class="grp-meta"><span>${_vsEsc(c)}</span><span class="dot">•</span><span>${rows.length} وحدة</span></div>
+      </div>
       <table><thead><tr>
         <th class="w-n">#</th><th class="w-a">الشقة</th><th class="w-t">النوع</th><th class="w-f">الطابق</th>
-        ${opt.showArea ? '<th class="w-m">المساحة م²</th>' : ''}
-        ${opt.showPrice ? '<th class="w-p">السعر (ريال)</th>' : ''}
-        <th>المواصفات</th><th>ملاحظات</th>
+        ${opt.showArea ? '<th class="w-m">المساحة<br><small>م²</small></th>' : ''}
+        ${showBase ? '<th class="w-p">السعر قبل الضريبة<br><small>ريال</small></th>' : ''}
+        ${showVat ? '<th class="w-p w-pv">السعر بعد الضريبة<br><small>ريال</small></th>' : ''}
+        <th class="w-s">المواصفات</th><th class="w-o">ملاحظات</th>
       </tr></thead><tbody>
       ${rows.map((u, i) => {
         const future = u.futureDate && u.futureDate > today;
+        const pr = _vsPrices(u);
         return `<tr>
-          <td class="c">${i + 1}</td>
-          <td class="c"><strong>${_vsEsc(u.aptNo || '—')}</strong></td>
+          <td class="c muted">${i + 1}</td>
+          <td class="c apt">${_vsEsc(u.aptNo || '—')}</td>
           <td class="c">${_vsEsc(u.unitType || '—')}</td>
           <td class="c">${_vsEsc(u.floor || '—')}</td>
           ${opt.showArea ? `<td class="c">${u.area ? _vsEsc(u.area) : '—'}</td>` : ''}
-          ${opt.showPrice ? `<td class="c">${u.price ? fmt(u.price) : '—'}</td>` : ''}
+          ${showBase ? `<td class="c num">${pr.base ? _vsMoney(pr.base) : '—'}</td>` : ''}
+          ${showVat ? `<td class="c num num-vat">${pr.vat ? _vsMoney(pr.vat) : '—'}${pr.base && pr.noVat ? '<div class="tag tag-novat">بدون ضريبة</div>' : ''}</td>` : ''}
           <td class="txt">${_vsEsc(u.specs || '—')}</td>
-          <td class="txt">${_vsEsc(u.notes || '—')}${future ? `<div class="fut">متاحة من ${_vsEsc(fmtDate(u.futureDate))}</div>` : ''}</td>
+          <td class="txt">${_vsEsc(u.notes || '—')}${future ? `<div class="tag tag-fut">متاحة من ${_vsEsc(fmtDate(u.futureDate))}</div>` : ''}</td>
         </tr>`;
       }).join('')}
       </tbody></table></section>`;
   });
   if (!sections) { showToast('لا توجد صفوف للطباعة بعد تطبيق الخيارات', 'error'); return; }
 
+  const dateStr = new Date().toLocaleDateString('ar-SA');
   const w = window.open('', '_blank');
   if (!w) { showToast('تعذر فتح نافذة الطباعة — اسمح بالنوافذ المنبثقة', 'error'); return; }
   w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
   <title>مواصفات الوحدات المتاحة</title>
   <style>
-    @page { size: A4 landscape; margin: 12mm 10mm 14mm; }
+    @page { size: A4 landscape; margin: 12mm 10mm 16mm;
+      @bottom-center { content: "صفحة " counter(page) " من " counter(pages); font-family: Tahoma, Arial, sans-serif; font-size: 9px; color: #7a8a9c; } }
     * { box-sizing: border-box; }
-    body { font-family: 'Tahoma','Segoe UI',Arial,sans-serif; direction: rtl; color: #0d2137; margin: 0; font-size: 11.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .head { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #c9a227; padding-bottom:8px; margin-bottom:14px; }
-    .head h1 { margin:0; font-size:20px; color:#0d2137; }
-    .head p { margin:2px 0 0; color:#5a6b7d; font-size:12px; }
-    .meta { text-align:left; font-size:11px; color:#5a6b7d; line-height:1.7; }
-    .grp { margin-bottom:18px; }
-    .grp h3 { display:flex; justify-content:space-between; align-items:center; margin:0 0 6px; padding:6px 12px; background:#0d2137; color:#fff; border-right:5px solid #c9a227; border-radius:3px; font-size:13.5px; break-after: avoid; page-break-after: avoid; }
-    .grp h3 small { font-weight:400; color:#e6d9a8; font-size:11px; }
-    table { width:100%; border-collapse:collapse; table-layout:fixed; }
+    body { font-family: 'Tahoma','Segoe UI',Arial,sans-serif; direction: rtl; color: #1b2b3d; margin: 0; font-size: 11.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+    .head { display:flex; justify-content:space-between; align-items:center; padding:0 0 12px; margin-bottom:16px; border-bottom:1px solid #d5dde8; position:relative; }
+    .head::after { content:""; position:absolute; right:0; bottom:-1px; width:120px; height:3px; background:#c9a227; }
+    .brand h1 { margin:0; font-size:21px; color:#0d2137; letter-spacing:.2px; }
+    .brand p { margin:4px 0 0; color:#c9a227; font-size:13px; font-weight:700; }
+    .stats { display:flex; gap:10px; }
+    .stat { min-width:86px; text-align:center; padding:6px 12px; border:1px solid #d5dde8; border-radius:6px; background:#f7f9fc; }
+    .stat b { display:block; font-size:16px; color:#0d2137; }
+    .stat span { font-size:10px; color:#6b7b8d; }
+
+    .grp { margin-bottom:20px; }
+    .grp-head { display:flex; justify-content:space-between; align-items:center; padding:8px 14px; background:#0d2137; color:#fff; border-radius:5px 5px 0 0; border-right:5px solid #c9a227; break-after: avoid; page-break-after: avoid; }
+    .grp-title { font-size:14px; font-weight:700; }
+    .grp-ico { color:#c9a227; font-size:9px; margin-left:8px; }
+    .grp-meta { font-size:11px; color:#e6d9a8; }
+    .grp-meta .dot { margin:0 8px; opacity:.7; }
+
+    table { width:100%; border-collapse:collapse; table-layout:fixed; border:1px solid #cfd8e3; }
     thead { display: table-header-group; }
-    th { background:#e9eef5; color:#0d2137; padding:6px 6px; border:1px solid #c5d1df; font-size:11px; }
-    td { padding:6px 7px; border:1px solid #d1dce8; vertical-align:top; }
+    th { background:#e8eef6; color:#0d2137; padding:7px 6px; border:1px solid #cfd8e3; font-size:10.5px; font-weight:700; line-height:1.5; }
+    th small { font-weight:400; color:#6b7b8d; font-size:9px; }
+    th.w-pv { background:#f5ecd0; }
+    td { padding:7px 8px; border:1px solid #dfe6ee; vertical-align:middle; }
     tr { break-inside: avoid; page-break-inside: avoid; }
-    tbody tr:nth-child(even) td { background:#f7f9fc; }
+    tbody tr:nth-child(even) td { background:#f8fafc; }
     .c { text-align:center; }
-    .txt { text-align:right; white-space:pre-line; line-height:1.65; word-break:break-word; }
-    .w-n{width:30px} .w-a{width:55px} .w-t{width:85px} .w-f{width:50px} .w-m{width:70px} .w-p{width:80px}
-    .fut { margin-top:4px; display:inline-block; padding:1px 6px; background:#fff3cd; color:#8a6100; border-radius:3px; font-size:10px; }
-    .foot { margin-top:10px; padding-top:6px; border-top:1px solid #c5d1df; text-align:center; color:#7a8a9c; font-size:10px; }
+    .muted { color:#8a99aa; }
+    .apt { font-weight:700; color:#0d2137; font-size:12.5px; }
+    .num { font-weight:700; font-variant-numeric: tabular-nums; white-space:nowrap; }
+    .num-vat { background:#fdf8e8 !important; color:#7a5a00; }
+    .txt { text-align:right; white-space:pre-line; line-height:1.7; word-break:break-word; vertical-align:top; }
+    .w-n{width:28px} .w-a{width:52px} .w-t{width:80px} .w-f{width:46px} .w-m{width:58px} .w-p{width:92px}
+    .w-s{width:auto} .w-o{width:26%}
+    .tag { display:inline-block; margin-top:4px; padding:1px 7px; border-radius:10px; font-size:9px; font-weight:600; white-space:normal; }
+    .tag-fut { background:#fff3cd; color:#8a6100; }
+    .tag-novat { background:#e3eefc; color:#1d4f91; }
+    .foot { margin-top:8px; padding-top:6px; border-top:1px solid #d5dde8; display:flex; justify-content:space-between; color:#7a8a9c; font-size:9.5px; }
   </style></head><body>
     <div class="head">
-      <div><h1>شركة عودة تطوير العقارية</h1><p>مواصفات وملاحظات الوحدات المتاحة</p></div>
-      <div class="meta">التاريخ: ${_vsEsc(new Date().toLocaleDateString('ar-SA'))}<br>عدد الوحدات: ${total}</div>
+      <div class="brand"><h1>شركة عودة تطوير العقارية</h1><p>مواصفات وملاحظات الوحدات المتاحة</p></div>
+      <div class="stats">
+        <div class="stat"><b>${total}</b><span>عدد الوحدات</span></div>
+        <div class="stat"><b>${propsCount}</b><span>عدد العقارات</span></div>
+        <div class="stat"><b style="font-size:12px;line-height:22px;">${_vsEsc(dateStr)}</b><span>تاريخ الطباعة</span></div>
+      </div>
     </div>
     ${sections}
-    <div class="foot">شركة عودة تطوير العقارية — ${_vsEsc(new Date().toLocaleDateString('ar-SA'))}</div>
+    <div class="foot"><span>شركة عودة تطوير العقارية</span><span>الأسعار بالريال السعودي — ضريبة القيمة المضافة 15%</span></div>
   </body></html>`);
   w.document.close();
   w.focus();

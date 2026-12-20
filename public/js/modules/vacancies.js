@@ -1018,3 +1018,184 @@ function deleteAgent(id) {
 function ensureAgentsData() {
   if (!appData.agents) appData.agents = [];
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   طباعة المواصفات والملاحظات — الوحدات المتاحة
+   تتيح اختيار الوحدات / مجموعات العقارات التي تُطبع، واستبعاد الباقي
+   ═══════════════════════════════════════════════════════════════ */
+function _vsEsc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function _vsAvailableGroups() {
+  ensureVacantData();
+  const city = document.getElementById('vacAvailCity')?.value || '';
+  const prop = document.getElementById('vacAvailProp')?.value || '';
+  let list = appData.vacant.units.filter(u => u.status !== 'reserved' && u.status !== 'rented');
+  if (city) list = list.filter(u => u.city === city);
+  if (prop) list = list.filter(u => u.propertyName === prop);
+  const groups = {};
+  list.forEach(u => {
+    const gk = (u.city || 'بدون مدينة') + '|' + (u.propertyName || 'بدون اسم عقار');
+    (groups[gk] = groups[gk] || []).push(u);
+  });
+  Object.keys(groups).forEach(gk => groups[gk].sort((a, b) => {
+    const x = String(a.aptNo ?? '').trim(), y = String(b.aptNo ?? '').trim();
+    if (!x && !y) return 0; if (!x) return 1; if (!y) return -1;
+    return x.localeCompare(y, 'en', { numeric: true, sensitivity: 'base' });
+  }));
+  return groups;
+}
+function printVacSpecs() {
+  const groups = _vsAvailableGroups();
+  const keys = Object.keys(groups).sort();
+  if (!keys.length) { showToast('لا توجد وحدات متاحة للطباعة', 'error'); return; }
+  const today = new Date().toISOString().slice(0, 10);
+
+  const groupsHtml = keys.map((gk, gi) => {
+    const [c, p] = gk.split('|');
+    return `<div class="vs-group" data-g="${gi}" style="border:1px solid #d1dce8;border-radius:8px;margin-bottom:8px;overflow:hidden;">
+      <div style="display:flex;align-items:center;gap:8px;background:#f1f5fa;padding:8px 10px;">
+        <input type="checkbox" class="vs-gchk" data-g="${gi}" checked style="width:17px;height:17px;">
+        <strong style="flex:1;text-align:right;">${_vsEsc(c)} — ${_vsEsc(p)}</strong>
+        <span style="font-size:12px;color:#5a6b7d;"><span class="vs-gcount" data-g="${gi}">${groups[gk].length}</span>/${groups[gk].length}</span>
+        <button type="button" class="vs-toggle" data-g="${gi}" style="border:0;background:none;cursor:pointer;font-size:13px;color:#0d2137;"><i class="fas fa-chevron-down"></i></button>
+      </div>
+      <div class="vs-units" data-g="${gi}" style="display:none;padding:4px 10px 8px;">
+        ${groups[gk].map(u => `<label style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #e3e9f0;cursor:pointer;">
+          <input type="checkbox" class="vs-uchk" data-g="${gi}" value="${_vsEsc(u.id)}" checked style="width:16px;height:16px;">
+          <span style="flex:1;text-align:right;">شقة <strong>${_vsEsc(u.aptNo || '—')}</strong> — ${_vsEsc(u.unitType || '—')}${u.floor ? ' — طابق ' + _vsEsc(u.floor) : ''}</span>
+          <span style="font-size:12px;color:#5a6b7d;">${u.price ? fmt(u.price) : ''}</span>
+        </label>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  const html = `<div style="text-align:right;direction:rtl;font-size:14px;">
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="vsAll" checked style="width:17px;height:17px;"> <strong>تحديد الكل</strong></label>
+      <span style="flex:1"></span>
+      <span style="font-size:12px;color:#5a6b7d;">المحدد: <strong id="vsTotal"></strong> وحدة</span>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;background:#fff8e6;border:1px solid #efd9a0;border-radius:8px;font-size:13px;">
+      <label style="cursor:pointer;"><input type="checkbox" id="vsOptPrice" checked> إظهار السعر</label>
+      <label style="cursor:pointer;"><input type="checkbox" id="vsOptArea" checked> إظهار المساحة</label>
+      <label style="cursor:pointer;"><input type="checkbox" id="vsOptEmpty" checked> إظهار الوحدات التي بلا مواصفات/ملاحظات</label>
+    </div>
+    <div style="max-height:46vh;overflow:auto;">${groupsHtml}</div>
+  </div>`;
+
+  Swal.fire({
+    title: '<i class="fas fa-print"></i> طباعة المواصفات والملاحظات',
+    width: 640, html,
+    showCancelButton: true, confirmButtonText: 'طباعة', cancelButtonText: 'إلغاء', confirmButtonColor: '#0d2137',
+    didOpen: () => {
+      const root = Swal.getHtmlContainer();
+      const uAll = () => [...root.querySelectorAll('.vs-uchk')];
+      const refresh = () => {
+        keys.forEach((_, gi) => {
+          const us = uAll().filter(x => x.dataset.g == gi), n = us.filter(x => x.checked).length;
+          const g = root.querySelector(`.vs-gchk[data-g="${gi}"]`);
+          g.checked = n === us.length && n > 0; g.indeterminate = n > 0 && n < us.length;
+          root.querySelector(`.vs-gcount[data-g="${gi}"]`).textContent = n;
+        });
+        const total = uAll().filter(x => x.checked).length;
+        root.querySelector('#vsTotal').textContent = total;
+        const all = root.querySelector('#vsAll');
+        all.checked = total === uAll().length; all.indeterminate = total > 0 && total < uAll().length;
+      };
+      root.querySelectorAll('.vs-gchk').forEach(g => g.addEventListener('change', () => {
+        uAll().filter(x => x.dataset.g == g.dataset.g).forEach(x => x.checked = g.checked); refresh();
+      }));
+      root.querySelectorAll('.vs-uchk').forEach(x => x.addEventListener('change', refresh));
+      root.querySelector('#vsAll').addEventListener('change', e => { uAll().forEach(x => x.checked = e.target.checked); refresh(); });
+      root.querySelectorAll('.vs-toggle').forEach(b => b.addEventListener('click', () => {
+        const box = root.querySelector(`.vs-units[data-g="${b.dataset.g}"]`);
+        box.style.display = box.style.display === 'none' ? 'block' : 'none';
+      }));
+      refresh();
+    },
+    preConfirm: () => {
+      const root = Swal.getHtmlContainer();
+      const ids = [...root.querySelectorAll('.vs-uchk')].filter(x => x.checked).map(x => x.value);
+      if (!ids.length) { Swal.showValidationMessage('اختر وحدة واحدة على الأقل'); return false; }
+      return {
+        ids: new Set(ids),
+        showPrice: root.querySelector('#vsOptPrice').checked,
+        showArea: root.querySelector('#vsOptArea').checked,
+        showEmpty: root.querySelector('#vsOptEmpty').checked
+      };
+    }
+  }).then(r => { if (r.isConfirmed) _vsBuildAndPrint(groups, keys, r.value, today); });
+}
+function _vsBuildAndPrint(groups, keys, opt, today) {
+  let total = 0, sections = '';
+  keys.forEach(gk => {
+    let rows = groups[gk].filter(u => opt.ids.has(u.id));
+    if (!opt.showEmpty) rows = rows.filter(u => (u.specs || '').trim() || (u.notes || '').trim());
+    if (!rows.length) return;
+    total += rows.length;
+    const [c, p] = gk.split('|');
+    sections += `<section class="grp">
+      <h3><span>${_vsEsc(p)}</span><small>${_vsEsc(c)} · ${rows.length} وحدة</small></h3>
+      <table><thead><tr>
+        <th class="w-n">#</th><th class="w-a">الشقة</th><th class="w-t">النوع</th><th class="w-f">الطابق</th>
+        ${opt.showArea ? '<th class="w-m">المساحة م²</th>' : ''}
+        ${opt.showPrice ? '<th class="w-p">السعر (ريال)</th>' : ''}
+        <th>المواصفات</th><th>ملاحظات</th>
+      </tr></thead><tbody>
+      ${rows.map((u, i) => {
+        const future = u.futureDate && u.futureDate > today;
+        return `<tr>
+          <td class="c">${i + 1}</td>
+          <td class="c"><strong>${_vsEsc(u.aptNo || '—')}</strong></td>
+          <td class="c">${_vsEsc(u.unitType || '—')}</td>
+          <td class="c">${_vsEsc(u.floor || '—')}</td>
+          ${opt.showArea ? `<td class="c">${u.area ? _vsEsc(u.area) : '—'}</td>` : ''}
+          ${opt.showPrice ? `<td class="c">${u.price ? fmt(u.price) : '—'}</td>` : ''}
+          <td class="txt">${_vsEsc(u.specs || '—')}</td>
+          <td class="txt">${_vsEsc(u.notes || '—')}${future ? `<div class="fut">متاحة من ${_vsEsc(fmtDate(u.futureDate))}</div>` : ''}</td>
+        </tr>`;
+      }).join('')}
+      </tbody></table></section>`;
+  });
+  if (!sections) { showToast('لا توجد صفوف للطباعة بعد تطبيق الخيارات', 'error'); return; }
+
+  const w = window.open('', '_blank');
+  if (!w) { showToast('تعذر فتح نافذة الطباعة — اسمح بالنوافذ المنبثقة', 'error'); return; }
+  w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+  <title>مواصفات الوحدات المتاحة</title>
+  <style>
+    @page { size: A4 landscape; margin: 12mm 10mm 14mm; }
+    * { box-sizing: border-box; }
+    body { font-family: 'Tahoma','Segoe UI',Arial,sans-serif; direction: rtl; color: #0d2137; margin: 0; font-size: 11.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .head { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #c9a227; padding-bottom:8px; margin-bottom:14px; }
+    .head h1 { margin:0; font-size:20px; color:#0d2137; }
+    .head p { margin:2px 0 0; color:#5a6b7d; font-size:12px; }
+    .meta { text-align:left; font-size:11px; color:#5a6b7d; line-height:1.7; }
+    .grp { margin-bottom:18px; }
+    .grp h3 { display:flex; justify-content:space-between; align-items:center; margin:0 0 6px; padding:6px 12px; background:#0d2137; color:#fff; border-right:5px solid #c9a227; border-radius:3px; font-size:13.5px; break-after: avoid; page-break-after: avoid; }
+    .grp h3 small { font-weight:400; color:#e6d9a8; font-size:11px; }
+    table { width:100%; border-collapse:collapse; table-layout:fixed; }
+    thead { display: table-header-group; }
+    th { background:#e9eef5; color:#0d2137; padding:6px 6px; border:1px solid #c5d1df; font-size:11px; }
+    td { padding:6px 7px; border:1px solid #d1dce8; vertical-align:top; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    tbody tr:nth-child(even) td { background:#f7f9fc; }
+    .c { text-align:center; }
+    .txt { text-align:right; white-space:pre-line; line-height:1.65; word-break:break-word; }
+    .w-n{width:30px} .w-a{width:55px} .w-t{width:85px} .w-f{width:50px} .w-m{width:70px} .w-p{width:80px}
+    .fut { margin-top:4px; display:inline-block; padding:1px 6px; background:#fff3cd; color:#8a6100; border-radius:3px; font-size:10px; }
+    .foot { margin-top:10px; padding-top:6px; border-top:1px solid #c5d1df; text-align:center; color:#7a8a9c; font-size:10px; }
+  </style></head><body>
+    <div class="head">
+      <div><h1>شركة عودة تطوير العقارية</h1><p>مواصفات وملاحظات الوحدات المتاحة</p></div>
+      <div class="meta">التاريخ: ${_vsEsc(new Date().toLocaleDateString('ar-SA'))}<br>عدد الوحدات: ${total}</div>
+    </div>
+    ${sections}
+    <div class="foot">شركة عودة تطوير العقارية — ${_vsEsc(new Date().toLocaleDateString('ar-SA'))}</div>
+  </body></html>`);
+  w.document.close();
+  w.focus();
+  setTimeout(() => { try { w.print(); } catch (e) { console.error(e); } }, 400);
+}
